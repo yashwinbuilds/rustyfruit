@@ -1,0 +1,20 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/libvlc-sys-local",
+    "crates/libvlc-safe",
+    "crates/proto",
+]
+
+[workspace.package]
+edition = "2024"
+license = "GPL-3.0-or-later"
+version = "0.1.0"
+rust-version = "1.95"
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "abort"

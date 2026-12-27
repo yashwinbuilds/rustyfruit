@@ -1,0 +1,273 @@
+import { Button, Slider } from "std-widgets.slint";
+
+global Theme {
+    out property <color> bg: #111214;
+    out property <color> bar: #1B1D21;
+    out property <color> border: #2B2E35;
+    out property <color> text: #ECEEF2;
+    out property <color> muted: #9AA2AF;
+    out property <color> accent: #2E7CF6;
+}
+
+export component ProtoWindow inherits Window {
+    title: "RustPlay Stage 2 Prototype";
+    background: Theme.bg;
+    preferred-width: 960px;
+    preferred-height: 600px;
+    min-width: 480px;
+    min-height: 300px;
+
+    in property <string> status-text: "Idle — Open a media file";
+    in property <string> time-text: "00:00 / 00:00";
+    in property <bool> is-playing: false;
+    in property <bool> is-muted: false;
+    in property <bool> is-seekable: false;
+    in property <bool> is-fullscreen: false;
+    in property <bool> has-video: false;
+    in-out property <float> position: 0.0;
+    in-out property <float> volume: 100.0;
+
+    // Layout metrics shared with Rust Win32 child HWND positioning
+    out property <length> header-height: root.is-fullscreen ? 0px : 32px;
+    out property <length> controls-height: root.is-fullscreen ? 0px : 72px;
+
+    callback open-clicked();
+    callback play-pause-clicked();
+    callback stop-clicked();
+    callback seek-changed(float);
+    callback volume-changed(float);
+    callback mute-clicked();
+    callback fullscreen-clicked();
+    callback layout-changed();
+
+    changed width => { root.layout-changed(); }
+    changed height => { root.layout-changed(); }
+    changed is-fullscreen => { root.layout-changed(); }
+
+    VerticalLayout {
+        padding: 0px;
+        spacing: 0px;
+
+        // Top thin status bar (hidden in fullscreen)
+        if !root.is-fullscreen: Rectangle {
+            height: 32px;
+            background: Theme.bar;
+            border-width: 0px;
+
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                spacing: 12px;
+                alignment: space-between;
+
+                Text {
+                    text: root.status-text;
+                    color: Theme.muted;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                Text {
+                    text: "Slint 1.19 + libVLC 3.0.24 HWND";
+                    color: #6B7280;
+                    font-size: 11px;
+                    vertical-alignment: center;
+                }
+            }
+
+            Rectangle {
+                y: parent.height - 1px;
+                height: 1px;
+                width: parent.width;
+                background: Theme.border;
+            }
+        }
+
+        // Video slot: Win32 child HWND sits directly inside this exact physical rectangle
+        Rectangle {
+            vertical-stretch: 1;
+            background: #000000;
+
+            if !root.has-video: Text {
+                text: "RustPlay\nClick Open or pass --media <file>";
+                color: #4B5563;
+                font-size: 15px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+
+        // Bottom control bar (hidden in fullscreen; replaced by floating FSC window)
+        if !root.is-fullscreen: Rectangle {
+            height: 72px;
+            background: Theme.bar;
+
+            Rectangle {
+                y: 0px;
+                height: 1px;
+                width: parent.width;
+                background: Theme.border;
+            }
+
+            VerticalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                padding-top: 6px;
+                padding-bottom: 8px;
+                spacing: 4px;
+
+                HorizontalLayout {
+                    spacing: 10px;
+                    height: 22px;
+
+                    Slider {
+                        horizontal-stretch: 1;
+                        minimum: 0.0;
+                        maximum: 1.0;
+                        value <=> root.position;
+                        enabled: root.is-seekable;
+                        released(val) => { root.seek-changed(val); }
+                    }
+
+                    Text {
+                        text: root.time-text;
+                        color: Theme.text;
+                        font-size: 12px;
+                        vertical-alignment: center;
+                        min-width: 96px;
+                        horizontal-alignment: right;
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    height: 30px;
+
+                    Button {
+                        text: "Open";
+                        clicked => { root.open-clicked(); }
+                    }
+                    Button {
+                        text: root.is-playing ? "Pause" : "Play";
+                        clicked => { root.play-pause-clicked(); }
+                    }
+                    Button {
+                        text: "Stop";
+                        clicked => { root.stop-clicked(); }
+                    }
+
+                    Rectangle { horizontal-stretch: 1; }
+
+                    Button {
+                        text: root.is-muted ? "Unmute" : "Mute";
+                        clicked => { root.mute-clicked(); }
+                    }
+                    Slider {
+                        width: 110px;
+                        minimum: 0.0;
+                        maximum: 125.0;
+                        value <=> root.volume;
+                        changed(val) => { root.volume-changed(val); }
+                    }
+                    Text {
+                        text: Math.round(root.volume) + "%";
+                        color: Theme.muted;
+                        font-size: 11px;
+                        min-width: 34px;
+                        vertical-alignment: center;
+                    }
+                    Button {
+                        text: "Fullscreen";
+                        clicked => { root.fullscreen-clicked(); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component FullscreenController inherits Window {
+    title: "RustPlay FSC";
+    no-frame: true;
+    always-on-top: true;
+    background: #1B1D21EE;
+    preferred-width: 680px;
+    preferred-height: 74px;
+
+    in property <string> time-text: "00:00 / 00:00";
+    in property <bool> is-playing: false;
+    in property <bool> is-muted: false;
+    in property <bool> is-seekable: false;
+    in-out property <float> position: 0.0;
+    in-out property <float> volume: 100.0;
+
+    callback play-pause-clicked();
+    callback stop-clicked();
+    callback seek-changed(float);
+    callback volume-changed(float);
+    callback mute-clicked();
+    callback exit-fullscreen-clicked();
+
+    Rectangle {
+        border-width: 1px;
+        border-color: Theme.border;
+        border-radius: 6px;
+        background: #1B1D21EE;
+
+        VerticalLayout {
+            padding-left: 14px;
+            padding-right: 14px;
+            padding-top: 8px;
+            padding-bottom: 8px;
+            spacing: 4px;
+
+            HorizontalLayout {
+                spacing: 10px;
+                Slider {
+                    horizontal-stretch: 1;
+                    minimum: 0.0;
+                    maximum: 1.0;
+                    value <=> root.position;
+                    enabled: root.is-seekable;
+                    released(val) => { root.seek-changed(val); }
+                }
+                Text {
+                    text: root.time-text;
+                    color: Theme.text;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                    min-width: 96px;
+                    horizontal-alignment: right;
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                Button {
+                    text: root.is-playing ? "Pause" : "Play";
+                    clicked => { root.play-pause-clicked(); }
+                }
+                Button {
+                    text: "Stop";
+                    clicked => { root.stop-clicked(); }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                Button {
+                    text: root.is-muted ? "Unmute" : "Mute";
+                    clicked => { root.mute-clicked(); }
+                }
+                Slider {
+                    width: 100px;
+                    minimum: 0.0;
+                    maximum: 125.0;
+                    value <=> root.volume;
+                    changed(val) => { root.volume-changed(val); }
+                }
+                Button {
+                    text: "Exit FS";
+                    clicked => { root.exit-fullscreen-clicked(); }
+                }
+            }
+        }
+    }
+}

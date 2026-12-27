@@ -1,0 +1,11 @@
+[package]
+name = "libvlc-sys-local"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Raw FFI bindings to libVLC 3.0.24 generated via bindgen from the official SDK headers"
+build = "build.rs"
+
+[build-dependencies]
+bindgen = "0.73.2"

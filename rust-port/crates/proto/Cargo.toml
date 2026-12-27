@@ -1,0 +1,26 @@
+[package]
+name = "rustplay-proto"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Stage 2 throwaway prototype proving Slint + Win32 child HWND + libVLC 3.0.24"
+build = "build.rs"
+
+[dependencies]
+anyhow = "1.0.105"
+crossbeam-channel = "0.5.17"
+libvlc-safe = { path = "../libvlc-safe" }
+rfd = "0.18.0"
+slint = { version = "1.19.1", default-features = false, features = [
+    "std",
+    "backend-winit",
+    "renderer-femtovg",
+    "renderer-software",
+    "accessibility",
+    "raw-window-handle-06",
+    "compat-1-2",
+] }
+
+[build-dependencies]
+slint-build = "1.19.1"

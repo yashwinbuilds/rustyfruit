@@ -1,0 +1,14 @@
+# Large read-only VLC reference archives & extracted source
+/reference/
+# User test media files
+/testmedia/
+# Local portable build tools (if any)
+/tools/
+# Rust build outputs
+/rust-port/target/
+# Prototype build outputs
+/rust-port-proto/target/
+# OS / IDE noise
+.DS_Store
+Thumbs.db
+*.log
