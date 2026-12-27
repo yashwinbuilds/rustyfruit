@@ -1,9 +1,5 @@
-# Reproducible release/dev build wrapper for RustPlay (portable GNU + ld.lld shim + libclang).
-param(
-    [Parameter(ValueFromRemainingArguments = $true)]
-    [string[]]$CargoArgs = @('build', '--release', '-p', 'rustplay')
-)
-
+# Reproducible Cargo wrapper for RustPlay (portable GNU + ld.lld shim + libclang).
+# Uses raw $args so PowerShell never intercepts Cargo flags like -p or -D.
 $ErrorActionPreference = 'Stop'
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $UseLld = Join-Path $RepoRoot 'tools\use-lld'
@@ -22,9 +18,10 @@ $env:PATH = "$($LlvmMingw.FullName)\bin;$env:PATH"
 $env:CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER = $Gcc
 $env:CARGO_ENCODED_RUSTFLAGS = "-C" + [char]0x1f + "link-arg=-B$UseLld"
 
+$CargoArgs = if ($args.Count -gt 0) { $args } else { @('build', '--release', '-p', 'rustplay') }
 Push-Location $PSScriptRoot
 try {
-    cargo @CargoArgs
+    & cargo @CargoArgs
     exit $LASTEXITCODE
 } finally {
     Pop-Location

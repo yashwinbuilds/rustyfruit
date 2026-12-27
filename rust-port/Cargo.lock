@@ -2155,6 +2155,7 @@ checksum = "85ab80394333c02fe689eaf900ab500fbd0c2213da414687ebf995a65d5a6104"
 dependencies = [
  "bytemuck",
  "byteorder-lite",
+ "image-webp",
  "moxcms",
  "num-traits",
  "png",
@@ -2424,7 +2425,6 @@ dependencies = [
  "libvlc-sys-local",
  "raw-window-handle",
  "thiserror 2.0.24",
- "tracing",
  "windows-sys 0.101.0",
 ]
 
@@ -3747,6 +3747,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustplay"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "crossbeam-channel",
+ "image",
+ "libvlc-safe",
+ "rfd",
+ "rustplay-core",
+ "rustplay-storage",
+ "slint",
+ "slint-build",
+ "url",
+]
+
+[[package]]
+name = "rustplay-core"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "percent-encoding",
+ "regex",
+ "serde",
+ "url",
+]
+
+[[package]]
 name = "rustplay-proto"
 version = "0.1.0"
 dependencies = [
@@ -3756,6 +3784,16 @@ dependencies = [
  "rfd",
  "slint",
  "slint-build",
+]
+
+[[package]]
+name = "rustplay-storage"
+version = "0.1.0"
+dependencies = [
+ "rustplay-core",
+ "serde",
+ "thiserror 2.0.24",
+ "toml",
 ]
 
 [[package]]

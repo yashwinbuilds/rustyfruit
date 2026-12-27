@@ -3,6 +3,9 @@ resolver = "2"
 members = [
     "crates/libvlc-sys-local",
     "crates/libvlc-safe",
+    "crates/core",
+    "crates/storage",
+    "crates/app",
     "crates/proto",
 ]
 

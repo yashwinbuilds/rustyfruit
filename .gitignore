@@ -6,6 +6,7 @@
 /tools/
 # Rust build outputs
 /rust-port/target/
+/rust-port/dist/
 # Prototype build outputs
 /rust-port-proto/target/
 # OS / IDE noise

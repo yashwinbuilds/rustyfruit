@@ -1,0 +1,23 @@
+// RustPlay Design System Tokens (anti-AI-SaaS guardrail: neutral slate/zinc + semantic amber accent).
+export global Theme {
+    in-out property <bool> dark: true;
+
+    out property <color> bg-canvas: dark ? #121214 : #f4f4f5;
+    out property <color> bg-surface: dark ? #1b1b1f : #ffffff;
+    out property <color> bg-elevated: dark ? #24242a : #f0f0f2;
+    out property <color> bg-hover: dark ? #2f2f37 : #e4e4e7;
+    out property <color> bg-active: dark ? #3a3a44 : #d4d4d8;
+    out property <color> border: dark ? #33333b : #d4d4d8;
+    out property <color> border-strong: dark ? #4a4a55 : #a1a1aa;
+
+    out property <color> text-primary: dark ? #f4f4f5 : #18181b;
+    out property <color> text-secondary: dark ? #b4b4be : #52525b;
+    out property <color> text-muted: dark ? #7e7e8a : #71717a;
+
+    // Semantic amber accent (high-contrast, purposeful, zero purple/violet)
+    out property <color> accent: dark ? #d97706 : #b45309;
+    out property <color> accent-hover: dark ? #f59e0b : #92400e;
+    out property <color> accent-text: #ffffff;
+    out property <color> danger: dark ? #dc2626 : #b91c1c;
+    out property <color> success: dark ? #16a34a : #15803d;
+}

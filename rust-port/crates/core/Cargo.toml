@@ -1,0 +1,14 @@
+[package]
+name = "rustplay-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Pure Rust domain logic for RustPlay (zero unsafe, zero UI, zero Win32)"
+
+[dependencies]
+chrono = "0.4.46"
+percent-encoding = "2.3.2"
+regex = "1.13.2"
+serde = { version = "1.0.230", features = ["derive"] }
+url = "2.5.9"

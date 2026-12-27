@@ -1,0 +1,13 @@
+[package]
+name = "rustplay-storage"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "TOML/JSON persistence for RustPlay settings, recents, and bookmarks (zero unsafe)"
+
+[dependencies]
+rustplay-core = { path = "../core" }
+serde = { version = "1.0.230", features = ["derive"] }
+thiserror = "2.0.24"
+toml = "1.2.3"

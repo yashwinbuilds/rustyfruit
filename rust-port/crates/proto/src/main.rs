@@ -110,6 +110,7 @@ fn update_video_layout(ui: &ProtoWindow, state: &AppState) {
             fsc_w,
             fsc_h,
             margin,
+            false,
             state.fsc_visible,
         ) {
             eprintln!("position_overlay(fs) failed: {e}");
@@ -119,6 +120,7 @@ fn update_video_layout(ui: &ProtoWindow, state: &AppState) {
         680,
         74,
         24,
+        false,
         false,
     ) {
         // FSC HWND is only created after first `fsc.show()`, ignore until fullscreen is entered.

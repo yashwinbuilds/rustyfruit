@@ -1,0 +1,30 @@
+[package]
+name = "rustplay"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "RustPlay desktop media player (Slint + libVLC 3.0.24, GPL-3.0-or-later)"
+build = "build.rs"
+
+[dependencies]
+anyhow = "1.0.105"
+chrono = "0.4.46"
+crossbeam-channel = "0.5.17"
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
+libvlc-safe = { path = "../libvlc-safe" }
+rfd = "0.18.0"
+rustplay-core = { path = "../core" }
+rustplay-storage = { path = "../storage" }
+slint = { version = "1.19.1", default-features = false, features = [
+    "std",
+    "backend-winit",
+    "renderer-software",
+    "accessibility",
+    "raw-window-handle-06",
+    "compat-1-2",
+] }
+url = "2.5.9"
+
+[build-dependencies]
+slint-build = "1.19.1"

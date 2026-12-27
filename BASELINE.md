@@ -47,6 +47,26 @@ Internal `rustplay-proto` timestamps (for reference):
 - First-ever execution after compile (`video_colorbars`, cold AV/OS scan): `STARTUP_MS=28169` (subsequent launches: `STARTUP_MS=511..824`).
 - `HWND_READY_MS`: `1474..1988` ms with `femtovg` (WGL/OpenGL driver init on Intel UHD); `740..752` ms with `winit-software` (−977 ms).
 
+## Final Release `rustplay.exe` Comparison (Stage 3 + Stage 4)
+Built with `renderer-software` only (zero `femtovg`/`glutin`), fat LTO, `opt-level = "s"`, `strip = true`, `panic = "abort"`, pure `AtomicBool`-coalesced `invoke_from_event_loop` wakeups (zero 50 ms polling timer), and lazy `FullscreenController` / `MenuPopup` / `DialogWindow`.
+
+| Metric | VLC 3.0.24 (`reference/vlc-win64`) | RustPlay 0.1.0 (`rustplay.exe`) | Change |
+|---|---:|---:|---:|
+| GUI binaries | 19.90 MiB (`libqt_plugin.dll` + `libskins2_plugin.dll` + `vlc.exe`) | **12.70 MiB** (`13,312,512` B) | **−7.20 MiB (−36.2%)** |
+| Zip package | 78.93 MiB (`82,765,861` B) | **61.48 MiB** (`64,465,595` B) | **−17.45 MiB (−22.1%)** |
+| Unpacked bundle | 187.93 MiB (`197,063,123` B, no `sdk/`) | **136.34 MiB** (`142,965,355` B, 358/360 plugins) | **−51.59 MiB (−27.5%)** |
+| First window (idle) | 1877.3 ms (cold/first) | **674.0 ms** | **−1203.3 ms (−64.1%)** |
+| First window (play AVI) | 949.2 ms (warm) | **823.8 ms** | **−125.4 ms (−13.2%)** |
+| Idle Working Set RAM | 76.72 MiB | **62.44 MiB** (`65,470,464` B) | **−14.28 MiB (−18.6%)** |
+| Idle Private Bytes | 44.91 MiB | 94.54 MiB (`99,131,392` B) | +49.63 MiB worse |
+| Playback Working Set (AVI) | 171.54 MiB | **132.21 MiB** (`138,637,312` B) | **−39.33 MiB (−22.9%)** |
+| Playback Peak WS (AVI) | 180.84 MiB | **134.09 MiB** (`140,599,296` B) | **−46.75 MiB (−25.9%)** |
+| Playback Private Bytes (AVI) | 145.15 MiB | 177.03 MiB (`185,630,720` B) | +31.88 MiB worse |
+| Idle CPU (1 core) | 3.90% | **2.34%** | **−1.56 pp (−40.0%)** |
+| Playback CPU (1 core) | 20.83% | **14.58%** | **−6.25 pp (−30.0%)** |
+
+*(Note: `clippy -D warnings` refactoring in `app_state.rs`, `dialogs.rs`, `main.rs`, and `libvlc-safe` ran after the release binary benchmark above — strictly mechanical signature/cast/iterator cleanups; rebuild `rustplay.exe` + rerun `package.ps1` if producing a tagged release artifact.)*
+
 ## Honest Caveats & Items to Fix in Stage 3 (M1)
 1. **Private Bytes is currently higher in `rustplay-proto` than VLC 3.0.24** (`91.37` vs `44.91` MiB idle; `178.70` vs `145.15` MiB play under `winit-software`). Needs heap/module attribution in M1 (candidates: `fontique`/ICU font tables, creating `FullscreenController` eagerly at startup, `VLC_PLUGIN_PATH` plugin load).
 2. **Idle CPU is elevated (`6.25%`–`8.59%`)** because `rustplay-proto` still uses a **50 ms repeating `Timer`** to drain channels and check the 1000 ms FSC auto-hide timeout. Stage 3 M1 must replace this with `AtomicBool`-coalesced `slint::invoke_from_event_loop` wakeups + a single-shot 1000 ms FSC hide timer to target ~0% idle CPU.

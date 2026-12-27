@@ -1,0 +1,194 @@
+import { Theme } from "theme.slint";
+
+export component RpButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary: false;
+    in property <bool> active: false;
+    in property <bool> enabled: true;
+    in property <length> font-size: 12px;
+    in property <length> h-pad: 10px;
+    callback clicked;
+
+    min-height: 28px;
+    min-width: label-txt.preferred-width + h-pad * 2;
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: primary ? Theme.accent : (active ? Theme.accent : Theme.border);
+    background: !enabled ? Theme.bg-canvas
+        : primary ? (ta.pressed ? Theme.accent-hover : (ta.has-hover ? Theme.accent-hover : Theme.accent))
+        : active ? Theme.bg-active
+        : ta.pressed ? Theme.bg-active
+        : ta.has-hover ? Theme.bg-hover
+        : Theme.bg-elevated;
+
+    label-txt := Text {
+        text: root.label;
+        color: !root.enabled ? Theme.text-muted : (root.primary ? Theme.accent-text : Theme.text-primary);
+        font-size: root.font-size;
+        font-weight: root.primary || root.active ? 600 : 400;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component RpMenuTab inherits Rectangle {
+    in property <string> label;
+    in property <bool> opened: false;
+    callback clicked;
+
+    min-width: txt.preferred-width + 16px;
+    height: 28px;
+    background: opened ? Theme.bg-active : (ta.has-hover ? Theme.bg-hover : transparent);
+
+    txt := Text {
+        text: root.label;
+        color: Theme.text-primary;
+        font-size: 12px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component RpProgressSlider inherits Rectangle {
+    in-out property <float> value: 0.0;
+    in property <float> maximum: 1.0;
+    in property <bool> enabled: true;
+    in property <[float]> chapter-positions: [];
+    in property <length> track-height: 6px;
+    callback changed(float);
+    callback dragged(float);
+
+    height: 20px;
+
+    property <float> clamped: root.maximum > 0.0 ? Math.clamp(root.value / root.maximum, 0.0, 1.0) : 0.0;
+
+    track := Rectangle {
+        y: (parent.height - root.track-height) / 2;
+        width: parent.width;
+        height: root.track-height;
+        border-radius: root.track-height / 2;
+        background: Theme.bg-active;
+
+        fill := Rectangle {
+            x: 0;
+            y: 0;
+            height: parent.height;
+            width: parent.width * root.clamped;
+            border-radius: root.track-height / 2;
+            background: root.enabled ? Theme.accent : Theme.text-muted;
+        }
+    }
+
+    // Chapter markers (F-009)
+    for pos in root.chapter-positions: Rectangle {
+        x: Math.clamp(pos, 0.0, 1.0) * parent.width - 1px;
+        y: (parent.height - 10px) / 2;
+        width: 2px;
+        height: 10px;
+        background: Theme.text-primary;
+        opacity: 0.7;
+    }
+
+    // Thumb indicator
+    Rectangle {
+        visible: root.enabled;
+        x: Math.clamp(parent.width * root.clamped - 6px, 0px, parent.width - 12px);
+        y: (parent.height - 12px) / 2;
+        width: 12px;
+        height: 12px;
+        border-radius: 6px;
+        background: ta.has-hover || ta.pressed ? Theme.accent-hover : Theme.text-primary;
+        border-width: 1px;
+        border-color: Theme.bg-canvas;
+    }
+
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        moved => {
+            if self.pressed && root.width > 0px {
+                let p = Math.clamp(self.mouse-x / root.width, 0.0, 1.0) * root.maximum;
+                root.value = p;
+                root.dragged(p);
+            }
+        }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left && root.width > 0px {
+                let p = Math.clamp(self.mouse-x / root.width, 0.0, 1.0) * root.maximum;
+                root.value = p;
+                root.changed(p);
+            }
+        }
+    }
+}
+
+export component RpMenuRow inherits Rectangle {
+    in property <string> label;
+    in property <string> shortcut: "";
+    in property <bool> checked: false;
+    in property <bool> separator: false;
+    in property <bool> enabled: true;
+    callback clicked;
+
+    height: separator ? 7px : 26px;
+    background: !separator && enabled && ta.has-hover ? Theme.accent : transparent;
+    border-radius: 3px;
+
+    if separator: Rectangle {
+        x: 8px;
+        y: 3px;
+        width: parent.width - 16px;
+        height: 1px;
+        background: Theme.border;
+    }
+
+    if !separator: HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 10px;
+        spacing: 8px;
+        alignment: space-between;
+
+        HorizontalLayout {
+            spacing: 6px;
+            Text {
+                width: 14px;
+                text: root.checked ? "●" : "";
+                color: ta.has-hover && root.enabled ? Theme.accent-text : Theme.accent;
+                font-size: 10px;
+                vertical-alignment: center;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: root.label;
+                color: !root.enabled ? Theme.text-muted : (ta.has-hover ? Theme.accent-text : Theme.text-primary);
+                font-size: 12px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+
+        Text {
+            text: root.shortcut;
+            color: !root.enabled ? Theme.text-muted : (ta.has-hover ? Theme.accent-text : Theme.text-muted);
+            font-size: 11px;
+            vertical-alignment: center;
+        }
+    }
+
+    ta := TouchArea {
+        enabled: !root.separator && root.enabled;
+        mouse-cursor: enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
