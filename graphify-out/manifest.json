@@ -1,0 +1,254 @@
+{
+  "Cargo.toml": {
+    "mtime": 1798352880.990744,
+    "seen": 1798358900.6132343,
+    "ast_hash": "cf0cb0c7688a5f787264fc493b19762f",
+    "semantic_hash": "cf0cb0c7688a5f787264fc493b19762f"
+  },
+  "build.ps1": {
+    "mtime": 1798352826.690661,
+    "seen": 1798358900.6132455,
+    "ast_hash": "850c1bc5677016e37ff2e975236ca5ab",
+    "semantic_hash": "850c1bc5677016e37ff2e975236ca5ab"
+  },
+  "crates/app/Cargo.toml": {
+    "mtime": 1798353646.5102391,
+    "seen": 1798358900.6132503,
+    "ast_hash": "dcb647cc6667ee51880663c5ba3da028",
+    "semantic_hash": "dcb647cc6667ee51880663c5ba3da028"
+  },
+  "crates/app/build.rs": {
+    "mtime": 1798356972.1616986,
+    "seen": 1798358900.6132538,
+    "ast_hash": "e7a32805f0bdad7bd0fa5b9aa0665302",
+    "semantic_hash": "e7a32805f0bdad7bd0fa5b9aa0665302"
+  },
+  "crates/app/src/app_state.rs": {
+    "mtime": 1798357747.3827791,
+    "seen": 1798358900.6132565,
+    "ast_hash": "7477efed26310cfb0bd1a2f5a69cbbee",
+    "semantic_hash": "7477efed26310cfb0bd1a2f5a69cbbee"
+  },
+  "crates/app/src/dialogs.rs": {
+    "mtime": 1798355469.9291348,
+    "seen": 1798358900.6132586,
+    "ast_hash": "2c91c2d8bee8234ead16d84746136e16",
+    "semantic_hash": "2c91c2d8bee8234ead16d84746136e16"
+  },
+  "crates/app/src/main.rs": {
+    "mtime": 1798357747.6674373,
+    "seen": 1798358900.6132607,
+    "ast_hash": "4c7c2be3280334512cbcf68e706635bc",
+    "semantic_hash": "4c7c2be3280334512cbcf68e706635bc"
+  },
+  "crates/app/src/menus.rs": {
+    "mtime": 1798356755.1388218,
+    "seen": 1798358900.6132627,
+    "ast_hash": "b976c36dc817eeb2b98a81abc96eb6bd",
+    "semantic_hash": "b976c36dc817eeb2b98a81abc96eb6bd"
+  },
+  "crates/core/Cargo.toml": {
+    "mtime": 1798352578.5998044,
+    "seen": 1798358900.613264,
+    "ast_hash": "073b6d0c5fbde5ec842bc128eb88cf63",
+    "semantic_hash": "073b6d0c5fbde5ec842bc128eb88cf63"
+  },
+  "crates/core/src/all_options.rs": {
+    "mtime": 1798352666.772044,
+    "seen": 1798358900.6132662,
+    "ast_hash": "bd9489ad45b22adbf40a27ba1e64101a",
+    "semantic_hash": "bd9489ad45b22adbf40a27ba1e64101a"
+  },
+  "crates/core/src/format.rs": {
+    "mtime": 1798352580.2757125,
+    "seen": 1798358900.613268,
+    "ast_hash": "f0dc88b3063d9c970cae52a975f3b374",
+    "semantic_hash": "f0dc88b3063d9c970cae52a975f3b374"
+  },
+  "crates/core/src/hotkeys.rs": {
+    "mtime": 1798356754.5637822,
+    "seen": 1798358900.6132703,
+    "ast_hash": "273deee65ced36e20cd8d2430ae19f0f",
+    "semantic_hash": "273deee65ced36e20cd8d2430ae19f0f"
+  },
+  "crates/core/src/i18n.rs": {
+    "mtime": 1798352586.0537422,
+    "seen": 1798358900.613272,
+    "ast_hash": "77021006b4e7dd0295ac512c5cfd7f29",
+    "semantic_hash": "77021006b4e7dd0295ac512c5cfd7f29"
+  },
+  "crates/core/src/lib.rs": {
+    "mtime": 1798352756.2341247,
+    "seen": 1798358900.613274,
+    "ast_hash": "699ff9c57e778c1fadab963b80a3b7f7",
+    "semantic_hash": "699ff9c57e778c1fadab963b80a3b7f7"
+  },
+  "crates/core/src/mrl.rs": {
+    "mtime": 1798352583.9348936,
+    "seen": 1798358900.613276,
+    "ast_hash": "c2c93a96d0204efa516d10500a186ee5",
+    "semantic_hash": "c2c93a96d0204efa516d10500a186ee5"
+  },
+  "crates/core/src/playback.rs": {
+    "mtime": 1798352582.1254022,
+    "seen": 1798358900.613278,
+    "ast_hash": "5605430479774d9fa1afeeb428f4eb34",
+    "semantic_hash": "5605430479774d9fa1afeeb428f4eb34"
+  },
+  "crates/core/src/playlist.rs": {
+    "mtime": 1798352645.4429567,
+    "seen": 1798358900.6132798,
+    "ast_hash": "60530a64b38dcb6b5545faca0ac26023",
+    "semantic_hash": "60530a64b38dcb6b5545faca0ac26023"
+  },
+  "crates/core/src/settings.rs": {
+    "mtime": 1798356708.201344,
+    "seen": 1798358900.6132815,
+    "ast_hash": "af52b0befc57242afa68988f88fdee5e",
+    "semantic_hash": "af52b0befc57242afa68988f88fdee5e"
+  },
+  "crates/core/src/sout.rs": {
+    "mtime": 1798352652.9495854,
+    "seen": 1798358900.6132836,
+    "ast_hash": "695649dc711a8466d50a0013f4281715",
+    "semantic_hash": "695649dc711a8466d50a0013f4281715"
+  },
+  "crates/core/tests/parity_core.rs": {
+    "mtime": 1798355357.613577,
+    "seen": 1798358900.6132853,
+    "ast_hash": "5547a0e3775056203dc1ac79c5ad701a",
+    "semantic_hash": "5547a0e3775056203dc1ac79c5ad701a"
+  },
+  "crates/libvlc-safe/Cargo.toml": {
+    "mtime": 1798356422.3242748,
+    "seen": 1798358900.6132874,
+    "ast_hash": "43e6b2f66219911bea5ac14125b4292f",
+    "semantic_hash": "43e6b2f66219911bea5ac14125b4292f"
+  },
+  "crates/libvlc-safe/src/discoverer.rs": {
+    "mtime": 1798352380.8616955,
+    "seen": 1798358900.6132894,
+    "ast_hash": "3bf1d15fc837c0f0ea03d34d958c20c7",
+    "semantic_hash": "3bf1d15fc837c0f0ea03d34d958c20c7"
+  },
+  "crates/libvlc-safe/src/error.rs": {
+    "mtime": 1798347738.934255,
+    "seen": 1798358900.6132922,
+    "ast_hash": "3e37d34c8f9e4f720860e595501e2d91",
+    "semantic_hash": "3e37d34c8f9e4f720860e595501e2d91"
+  },
+  "crates/libvlc-safe/src/instance.rs": {
+    "mtime": 1798355394.4671392,
+    "seen": 1798358900.6132941,
+    "ast_hash": "a903bcca06ff3351f1670b934132ca6d",
+    "semantic_hash": "a903bcca06ff3351f1670b934132ca6d"
+  },
+  "crates/libvlc-safe/src/lib.rs": {
+    "mtime": 1798352508.5315137,
+    "seen": 1798358900.6132958,
+    "ast_hash": "6b0fcfbd40c50d6ddc8ea17c3c3352d9",
+    "semantic_hash": "6b0fcfbd40c50d6ddc8ea17c3c3352d9"
+  },
+  "crates/libvlc-safe/src/media.rs": {
+    "mtime": 1798352380.615235,
+    "seen": 1798358900.6132977,
+    "ast_hash": "683bd2f6741ebdc819a798260dcdeb1e",
+    "semantic_hash": "683bd2f6741ebdc819a798260dcdeb1e"
+  },
+  "crates/libvlc-safe/src/player.rs": {
+    "mtime": 1798355395.4246137,
+    "seen": 1798358900.6132996,
+    "ast_hash": "13a4b2d0aaa493f5cc9b50562d563034",
+    "semantic_hash": "13a4b2d0aaa493f5cc9b50562d563034"
+  },
+  "crates/libvlc-safe/src/vlm.rs": {
+    "mtime": 1798352381.0959704,
+    "seen": 1798358900.6133015,
+    "ast_hash": "e60d518f5730854aedf981343259da44",
+    "semantic_hash": "e60d518f5730854aedf981343259da44"
+  },
+  "crates/libvlc-safe/src/win32_host.rs": {
+    "mtime": 1798356754.0749588,
+    "seen": 1798358900.613304,
+    "ast_hash": "1686e0b72c64439f4a1efcc9f4d9ef67",
+    "semantic_hash": "1686e0b72c64439f4a1efcc9f4d9ef67"
+  },
+  "crates/libvlc-safe/src/win32_platform.rs": {
+    "mtime": 1798357005.1505854,
+    "seen": 1798358900.6133056,
+    "ast_hash": "9e86e562e5aea7ceb734be7b9bbfa931",
+    "semantic_hash": "9e86e562e5aea7ceb734be7b9bbfa931"
+  },
+  "crates/libvlc-sys-local/Cargo.toml": {
+    "mtime": 1798348564.4230819,
+    "seen": 1798358900.6133075,
+    "ast_hash": "e4dc3376d746b13fcd164b92c892016c",
+    "semantic_hash": "e4dc3376d746b13fcd164b92c892016c"
+  },
+  "crates/libvlc-sys-local/build.rs": {
+    "mtime": 1798352303.2866602,
+    "seen": 1798358900.6133096,
+    "ast_hash": "f1f9e38d7b790fe6cbc32a92df8b8322",
+    "semantic_hash": "f1f9e38d7b790fe6cbc32a92df8b8322"
+  },
+  "crates/libvlc-sys-local/src/lib.rs": {
+    "mtime": 1798352379.4301798,
+    "seen": 1798358900.6133115,
+    "ast_hash": "407fd7fecc9ce5e18323949383135c08",
+    "semantic_hash": "407fd7fecc9ce5e18323949383135c08"
+  },
+  "crates/libvlc-sys-local/src/log_shim.c": {
+    "mtime": 1798352379.1170356,
+    "seen": 1798358900.6133132,
+    "ast_hash": "5110288d9a7fab82c6a864a66f3c930b",
+    "semantic_hash": "5110288d9a7fab82c6a864a66f3c930b"
+  },
+  "crates/proto/Cargo.toml": {
+    "mtime": 1798348565.064933,
+    "seen": 1798358900.6133156,
+    "ast_hash": "83afc6dd5b26f08dc98bb94c0b58ad6a",
+    "semantic_hash": "83afc6dd5b26f08dc98bb94c0b58ad6a"
+  },
+  "crates/proto/build.rs": {
+    "mtime": 1798347775.5108805,
+    "seen": 1798358900.6133182,
+    "ast_hash": "9f704d2556847b28c26fd9eed34c9072",
+    "semantic_hash": "9f704d2556847b28c26fd9eed34c9072"
+  },
+  "crates/proto/src/main.rs": {
+    "mtime": 1798353647.2220554,
+    "seen": 1798358900.61332,
+    "ast_hash": "2c0c3642ea3c1ad9877875f9cc67a5b6",
+    "semantic_hash": "2c0c3642ea3c1ad9877875f9cc67a5b6"
+  },
+  "crates/storage/Cargo.toml": {
+    "mtime": 1798352863.202964,
+    "seen": 1798358900.6133223,
+    "ast_hash": "9145a464b45ae51595bb312eb6b15d6e",
+    "semantic_hash": "9145a464b45ae51595bb312eb6b15d6e"
+  },
+  "crates/storage/src/lib.rs": {
+    "mtime": 1798352761.3395903,
+    "seen": 1798358900.613324,
+    "ast_hash": "cc4f7797b819d33dbe3e1589f7ba8f99",
+    "semantic_hash": "cc4f7797b819d33dbe3e1589f7ba8f99"
+  },
+  "installer/Install-RustPlay.ps1": {
+    "mtime": 1798353710.1245463,
+    "seen": 1798358900.613326,
+    "ast_hash": "9babb83d0183a5a936a524ff1f149515",
+    "semantic_hash": "9babb83d0183a5a936a524ff1f149515"
+  },
+  "installer/Uninstall-RustPlay.ps1": {
+    "mtime": 1798353713.2744403,
+    "seen": 1798358900.613328,
+    "ast_hash": "f22028c6385df1e7a5c06a27c82729bf",
+    "semantic_hash": "f22028c6385df1e7a5c06a27c82729bf"
+  },
+  "installer/package.ps1": {
+    "mtime": 1798356973.6897063,
+    "seen": 1798358900.61333,
+    "ast_hash": "0344635014a9787f12bafed45edd1c19",
+    "semantic_hash": "0344635014a9787f12bafed45edd1c19"
+  }
+}

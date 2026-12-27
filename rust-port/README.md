@@ -7,7 +7,7 @@ A fast, low-memory desktop media player built in Rust with **Slint 1.19.1** (`wi
 cd rust-port
 .\build.ps1 build --release -p rustplay
 ```
-*(Uses the portable GNU + `ld.lld` response-file shim + `libclang 18.1.1` setup documented in `DECISIONS.md` `D-013`.)*
+*(Uses the portable GNU + `ld.lld` response-file shim + `libclang 18.1.1` setup documented in [`docs/DECISIONS.md`](../docs/DECISIONS.md) `D-013`.)*
 
 ## Test & Quality Gates
 ```powershell
