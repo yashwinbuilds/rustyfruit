@@ -481,6 +481,9 @@ fn collect_files(
                 collect_files(&path, true, include_dotfiles, ignored, out);
             }
         } else if path.is_file() {
+            if !crate::mrl::is_media_ext(&path) {
+                continue;
+            }
             if let Some(ext) = path.extension().and_then(|e| e.to_str())
                 && ignored.iter().any(|ig| ig == &ext.to_ascii_lowercase())
             {

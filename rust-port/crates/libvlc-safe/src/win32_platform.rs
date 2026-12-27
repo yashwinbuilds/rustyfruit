@@ -30,7 +30,8 @@ use windows_sys::Win32::System::Registry::{
 };
 use windows_sys::Win32::UI::Shell::{
     NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW,
-    SHARD_PATHW, SHAddToRecentDocs, Shell_NotifyIconW, ShellExecuteW,
+    SHAddToRecentDocs, SHARD_PATHW, SHCNE_ASSOCCHANGED, SHCNF_IDLIST, SHChangeNotify,
+    Shell_NotifyIconW, ShellExecuteW,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{IDI_APPLICATION, LoadIconW, SW_SHOWNORMAL};
 
@@ -172,6 +173,25 @@ fn set_reg_sz(subkey: &str, value_name: Option<&str>, data: &str) -> Result<(), 
 
 pub fn register_file_associations(exe_path: &Path, extensions: &[&str]) -> Result<usize, VlcError> {
     let exe_str = exe_path.to_string_lossy();
+    let app_key = r"Software\Classes\Applications\rustplay.exe";
+    let cap_key = r"Software\RustPlay\Capabilities";
+    set_reg_sz(app_key, Some("FriendlyAppName"), "RustPlay")?;
+    set_reg_sz(&format!(r"{app_key}\DefaultIcon"), None, &format!("\"{exe_str}\",0"))?;
+    set_reg_sz(
+        &format!(r"{app_key}\shell\open\command"),
+        None,
+        &format!("\"{exe_str}\" \"%1\""),
+    )?;
+    set_reg_sz(cap_key, Some("ApplicationName"), "RustPlay")?;
+    set_reg_sz(cap_key, Some("ApplicationDescription"), "RustPlay Media Player")?;
+    set_reg_sz(r"Software\RegisteredApplications", Some("RustPlay"), cap_key)?;
+
+    // Folder context menu: "Play folder with RustPlay"
+    let dir_verb = r"Software\Classes\Directory\shell\PlayWithRustPlay";
+    set_reg_sz(dir_verb, None, "Play folder with RustPlay")?;
+    set_reg_sz(dir_verb, Some("Icon"), &format!("\"{exe_str}\",0"))?;
+    set_reg_sz(&format!(r"{dir_verb}\command"), None, &format!("\"{exe_str}\" \"%1\""))?;
+
     let mut registered = 0usize;
     for ext in extensions {
         let ext = ext.trim().trim_start_matches('.').to_ascii_lowercase();
@@ -192,13 +212,17 @@ pub fn register_file_associations(exe_path: &Path, extensions: &[&str]) -> Resul
             Some(&prog_id),
             "",
         )?;
+        set_reg_sz(&format!(r"{app_key}\SupportedTypes"), Some(&format!(".{ext}")), "")?;
+        set_reg_sz(&format!(r"{cap_key}\FileAssociations"), Some(&format!(".{ext}")), &prog_id)?;
+        let verb = format!(r"Software\Classes\SystemFileAssociations\.{ext}\shell\PlayWithRustPlay");
+        set_reg_sz(&verb, None, "Play with RustPlay")?;
+        set_reg_sz(&verb, Some("Icon"), &format!("\"{exe_str}\",0"))?;
+        set_reg_sz(&format!(r"{verb}\command"), None, &format!("\"{exe_str}\" \"%1\""))?;
         registered += 1;
     }
-    set_reg_sz(
-        r"Software\Classes\Applications\rustplay.exe\shell\open\command",
-        None,
-        &format!("\"{exe_str}\" \"%1\""),
-    )?;
+    unsafe {
+        SHChangeNotify(SHCNE_ASSOCCHANGED as i32, SHCNF_IDLIST, std::ptr::null(), std::ptr::null());
+    }
     Ok(registered)
 }
 

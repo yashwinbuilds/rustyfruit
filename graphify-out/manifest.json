@@ -24,21 +24,21 @@
     "semantic_hash": ""
   },
   "crates/app/src/app_state.rs": {
-    "mtime": 1798364483.5588572,
-    "seen": 1798366492.814225,
-    "ast_hash": "967d3c04573aa130372bbf5e0d3baa25",
+    "mtime": 1798366859.8354294,
+    "seen": 1798375483.9851577,
+    "ast_hash": "e53c71bfff31816821e051cd0004044d",
     "semantic_hash": ""
   },
   "crates/app/src/dialogs.rs": {
-    "mtime": 1798364211.3490417,
-    "seen": 1798366492.8142269,
-    "ast_hash": "59bdef2a325284ede789c3c0618f0efe",
+    "mtime": 1798366859.4392848,
+    "seen": 1798375483.9851615,
+    "ast_hash": "19d56aa17eb5ba63386c0964f2bac37e",
     "semantic_hash": ""
   },
   "crates/app/src/main.rs": {
-    "mtime": 1798364483.8115854,
-    "seen": 1798366492.814229,
-    "ast_hash": "06260f8fe509211262454eb9c3c32cbc",
+    "mtime": 1798367009.3200178,
+    "seen": 1798375483.9851644,
+    "ast_hash": "54d07a6531a08b4d78c35da9a14d15b8",
     "semantic_hash": ""
   },
   "crates/app/src/menus.rs": {
@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "crates/core/src/mrl.rs": {
-    "mtime": 1798352583.9348936,
-    "seen": 1798366492.8142452,
-    "ast_hash": "c2c93a96d0204efa516d10500a186ee5",
+    "mtime": 1798366858.083169,
+    "seen": 1798375483.985187,
+    "ast_hash": "8a9e48ca5c962260af9698a53b058a78",
     "semantic_hash": ""
   },
   "crates/core/src/playback.rs": {
@@ -96,9 +96,9 @@
     "semantic_hash": ""
   },
   "crates/core/src/playlist.rs": {
-    "mtime": 1798352645.4429567,
-    "seen": 1798366492.814249,
-    "ast_hash": "60530a64b38dcb6b5545faca0ac26023",
+    "mtime": 1798366858.4190521,
+    "seen": 1798375483.9851918,
+    "ast_hash": "3156d8a643d107471d370a0cb7295343",
     "semantic_hash": ""
   },
   "crates/core/src/settings.rs": {
@@ -114,9 +114,9 @@
     "semantic_hash": ""
   },
   "crates/core/tests/parity_core.rs": {
-    "mtime": 1798355357.613577,
-    "seen": 1798366492.814255,
-    "ast_hash": "5547a0e3775056203dc1ac79c5ad701a",
+    "mtime": 1798366858.7429385,
+    "seen": 1798375483.9852002,
+    "ast_hash": "7cd5b9a8f74c11e9bf5d7581df63de53",
     "semantic_hash": ""
   },
   "crates/libvlc-safe/Cargo.toml": {
@@ -174,9 +174,9 @@
     "semantic_hash": ""
   },
   "crates/libvlc-safe/src/win32_platform.rs": {
-    "mtime": 1798357005.1505854,
-    "seen": 1798366492.8142757,
-    "ast_hash": "9e86e562e5aea7ceb734be7b9bbfa931",
+    "mtime": 1798366859.1108735,
+    "seen": 1798375483.9852257,
+    "ast_hash": "40bba98433f5a72f474dbb6853f855d4",
     "semantic_hash": ""
   },
   "crates/libvlc-sys-local/Cargo.toml": {

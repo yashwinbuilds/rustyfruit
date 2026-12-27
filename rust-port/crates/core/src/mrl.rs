@@ -164,6 +164,30 @@ pub fn is_playlist_ext(path: &Path) -> bool {
     )
 }
 
+/// Allowlist of playable video, audio, and playlist file extensions for folder scanning.
+/// Prevents documents (`.pdf`, `.md`, `.xlsx`, `.html`), archives, and unrelated files from
+/// polluting the playback queue when opening a folder like `Downloads`.
+pub fn is_media_ext(path: &Path) -> bool {
+    let Some(ext) = path.extension().and_then(|e| e.to_str()) else {
+        return false;
+    };
+    matches!(
+        ext.to_ascii_lowercase().as_str(),
+        // Video
+        "mp4" | "m4v" | "mkv" | "avi" | "mov" | "wmv" | "flv" | "f4v" | "webm"
+            | "mpg" | "mpeg" | "mpe" | "m2v" | "mp2v" | "mp4v" | "vob" | "ogv" | "ogm"
+            | "3gp" | "3g2" | "asf" | "ts" | "m2ts" | "mts" | "divx" | "rm" | "rmvb"
+            | "dv" | "wtv" | "dvr-ms" | "mxf" | "amv"
+            // Audio
+            | "mp3" | "m4a" | "aac" | "flac" | "wav" | "ogg" | "oga" | "opus" | "wma"
+            | "ac3" | "eac3" | "dts" | "aiff" | "aif" | "ape" | "wv" | "mpc" | "mka"
+            | "amr" | "mid" | "midi" | "ra" | "spx" | "tta" | "caf" | "au" | "voc"
+            | "mp2" | "xm" | "it" | "s3m" | "mod"
+            // Playlists
+            | "m3u" | "m3u8" | "xspf" | "pls" | "asx" | "cue" | "b4s" | "vlc"
+    )
+}
+
 /// Checks if clipboard text looks like a playable URL or existing path (`dialogs/openurl.cpp`).
 pub fn clipboard_candidate(raw: &str) -> Option<String> {
     let s = raw.trim();

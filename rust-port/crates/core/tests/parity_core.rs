@@ -98,6 +98,31 @@ fn unit_playlist_crud_sort_filter_modes_and_export() {
 }
 
 #[test]
+fn unit_scan_folder_filters_non_media() {
+    let dir = std::env::temp_dir().join(format!("rp_scan_filter_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    for name in [
+        "clip.mp4",
+        "song.flac",
+        "movie.mkv",
+        "list.m3u8",
+        "notes.pdf",
+        "readme.md",
+        "photo.jpg",
+        "sheet.xlsx",
+        "archive.zip",
+        "page.html",
+    ] {
+        std::fs::write(dir.join(name), b"x").unwrap();
+    }
+    let items = rustplay_core::playlist::scan_folder(&dir, false, "m3u", false);
+    let _ = std::fs::remove_dir_all(&dir);
+    let titles: Vec<&str> = items.iter().map(|i| i.title.as_str()).collect();
+    assert_eq!(titles, vec!["clip.mp4", "list.m3u8", "movie.mkv", "song.flac"]);
+}
+
+#[test]
 fn unit_ab_loop_resume_recents_bookmarks_and_sync() {
     let mut ab = AbLoop::default();
     assert_eq!(ab.press(0, true), AbLoopStep::Cleared); // Q-001 quirk preserved on request

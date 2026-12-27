@@ -603,6 +603,36 @@ fn main() -> Result<()> {
 
                 wire_ui_callbacks(&ui, &ui_w, &st_rc);
                 {
+                    let sr = Rc::clone(&st_rc);
+                    let uw = ui_w.clone();
+                    ui.window().on_close_requested(move || {
+                        if let Ok(mut st) = sr.try_borrow_mut() {
+                            if st.settings.close_to_tray && st._tray.is_some() {
+                                if let Some(u) = uw.upgrade() {
+                                    st.hide_menu(&u);
+                                    st.hide_speed_popup(&u);
+                                }
+                                st.host.hide_parent();
+                                return slint::CloseRequestResponse::KeepWindowShown;
+                            }
+                            if let Some(ref mp) = st.menu_popup {
+                                let _ = mp.hide();
+                            }
+                            if let Some(ref sp) = st.speed_popup {
+                                let _ = sp.hide();
+                            }
+                            if let Some(ref fsc) = st.fsc {
+                                let _ = fsc.hide();
+                            }
+                            if let Some(ref d) = st.dialog {
+                                let _ = d.hide();
+                            }
+                        }
+                        let _ = slint::quit_event_loop();
+                        slint::CloseRequestResponse::HideWindow
+                    });
+                }
+                {
                     let mut st = st_rc.borrow_mut();
                     st.apply_i18n_and_theme(&ui);
                     st.update_video_layout(&ui);

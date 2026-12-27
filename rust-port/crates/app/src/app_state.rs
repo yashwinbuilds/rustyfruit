@@ -273,6 +273,26 @@ impl AppState {
     }
 
     pub fn open_path(&mut self, ui: &MainWindow, path: &Path, enqueue: bool) {
+        if path.is_dir() {
+            let rec = self.settings.recursive_mode == "expand";
+            let items = scan_folder(path, rec, &self.settings.ignore_filetypes, false);
+            if items.is_empty() {
+                ui.set_status_text("No playable media files found in folder".into());
+                return;
+            }
+            if !enqueue {
+                self.playlist.clear();
+            }
+            let start = self.playlist.items.len();
+            for it in items {
+                self.playlist.add(it);
+            }
+            self.refresh_playlist_ui(ui);
+            if !enqueue {
+                self.play_index(ui, start, &[], 0);
+            }
+            return;
+        }
         if is_subtitle_ext(path) {
             let uri = path_to_file_uri(path);
             if let Err(e) = self.player.add_subtitle_slave(&uri, true) {

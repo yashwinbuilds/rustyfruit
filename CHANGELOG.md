@@ -17,13 +17,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 - **Packaging:** Inno Setup 6 Windows installer (`RustPlay-0.1.0-win64-Setup.exe`, `37.26 MiB`) and portable `.zip` (`61.88 MiB`).
 
 ### Fixed
+- Media allowlist (`is_media_ext`) in folder scanning so `.pdf`, `.md`, `.xlsx`, `.html`, `.zip`, etc. never pollute the playlist queue; direct folder opening via CLI/Explorer.
+- Windows Explorer **Open with**, **Default Apps**, **`"Play with RustPlay"`** (28 video/audio/playlist formats), and **`"Play folder with RustPlay"`** registration in both `RustPlay.iss` (per-user `HKA`, removed on uninstall) and `register_file_associations()` (with `SHChangeNotify`).
 - GUI Windows subsystem (`PE_SUBSYSTEM=2`) so launching RustPlay no longer opens a console window.
 - Maximized window resize lock (`IsZoomed`/`IsIconic` guard + DPI-scaled clamps) so starting a portrait/small video never shrinks a maximized window.
 - Opaque DWM pillarbox composition (disabled `DwmEnableBlurBehindWindow` + explicit `WM_PAINT` fill).
-- Subclassed main-window keyboard shortcuts (`WM_KEYDOWN`/`WM_SYSKEYDOWN`/`WM_SYSCHAR`), zoom cycling (`Z`/`Shift+Z`/`O`/`Alt+O`), stuck `"Buffering 75%"` status, empty Video/Subtitle menu separators, idle Teletext checkmark, and unified Preferences footer.
+- Subclassed main-window keyboard shortcuts (`WM_KEYDOWN`/`WM_SYSKEYDOWN`/`WM_SYSCHAR`), zoom cycling (`Z`/`Shift+Z`/`O`/`Alt+O`), stuck `"Buffering 75%"` status, empty Video/Subtitle menu separators, idle Teletext checkmark, unified Preferences footer, centered volume `%` readout, and clean child-window shutdown on `on_close_requested`.
 - `broken.mp4` false `"Playback finished"` state (now shows dedicated Error card).
 
 ### Known Limitations
 - Committed Private Bytes are higher than VLC 3.0.24 (`+37–50 MiB`), though Working Set RAM is lower (`−16.7%` to `−18.7%`).
 - `6` VLC 3.0.24 features are `BLOCKED` due to missing public libVLC 3.0.24 APIs or intentional omission (updater, Teletext color buttons, reverse trickplay, EPG grid, Skins2, third-party Lua UI extensions).
-- Minor polish items: volume `%` readout ~4 px vertical offset, dark caption bar on light Preferences dialog, 4 tiny dark corner pixels on rounded fullscreen pill, closing main window while `SpeedPopup` is open waits for popup close.
+- Minor polish items: dark caption bar on light Preferences dialog, 4 tiny dark corner pixels on rounded fullscreen pill.

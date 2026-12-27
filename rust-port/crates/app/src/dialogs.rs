@@ -819,7 +819,12 @@ pub fn ensure_dialog(
         if let Some(d) = dw.upgrade()
             && let Ok(exe) = std::env::current_exe()
         {
-            const EXTS: &[&str] = &["mp4", "mkv", "avi", "mov", "webm", "mp3", "flac", "wav", "ogg", "m3u8"];
+            const EXTS: &[&str] = &[
+                "mp4", "m4v", "mkv", "avi", "mov", "wmv", "flv", "webm", "mpg", "mpeg",
+                "ts", "m2ts", "mts", "3gp", "ogv", "vob",
+                "mp3", "m4a", "aac", "flac", "wav", "ogg", "opus", "wma",
+                "m3u", "m3u8", "xspf", "pls",
+            ];
             match register_file_associations(&exe, EXTS) {
                 Ok(n) => d.set_status_banner(format!("Registered {n} HKCU RustPlay.* file associations.").into()),
                 Err(e) => d.set_status_banner(format!("Association failed: {e}").into()),

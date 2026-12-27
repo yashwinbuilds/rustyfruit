@@ -1113,24 +1113,27 @@ export component MainWindow inherits Window {
                         }
                     }
 
-                    Rectangle {
-                        width: 38px;
-                        height: 24px;
-                        border-radius: Theme.radius-xs;
-                        background: vol-ta.has-hover ? Theme.bg-hover : transparent;
-                        Text {
-                            text: root.is-muted ? "0%" : Math.round(root.volume) + "%";
-                            color: !root.is-muted && root.volume > 100.5 ? Theme.danger : Theme.text-secondary;
-                            font-size: Theme.font-xs;
-                            font-weight: !root.is-muted && root.volume > 100.5 ? 700 : 500;
-                            vertical-alignment: center;
-                            horizontal-alignment: right;
-                        }
-                        vol-ta := TouchArea {
-                            mouse-cursor: pointer;
-                            clicked => { root.volume-boost-clicked(); }
-                            changed has-hover => {
-                                root.hover-hint = self.has-hover ? "Max volume: " + Math.round(root.max-volume) + "% (click to cycle 125% / 200% / 300% boost)" : "";
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 38px;
+                            height: 24px;
+                            border-radius: Theme.radius-xs;
+                            background: vol-ta.has-hover ? Theme.bg-hover : transparent;
+                            Text {
+                                text: root.is-muted ? "0%" : Math.round(root.volume) + "%";
+                                color: !root.is-muted && root.volume > 100.5 ? Theme.danger : Theme.text-secondary;
+                                font-size: Theme.font-xs;
+                                font-weight: !root.is-muted && root.volume > 100.5 ? 700 : 500;
+                                vertical-alignment: center;
+                                horizontal-alignment: right;
+                            }
+                            vol-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.volume-boost-clicked(); }
+                                changed has-hover => {
+                                    root.hover-hint = self.has-hover ? "Max volume: " + Math.round(root.max-volume) + "% (click to cycle 125% / 200% / 300% boost)" : "";
+                                }
                             }
                         }
                     }
