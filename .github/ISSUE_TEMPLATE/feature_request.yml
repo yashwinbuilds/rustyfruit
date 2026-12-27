@@ -1,0 +1,22 @@
+name: Feature request / Parity gap
+description: Request a missing VLC feature or UI/UX improvement.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Problem or parity gap
+      description: What is missing or weaker compared with VLC 3.0.24 or your workflow?
+    validations:
+      required: true
+  - type: input
+    id: parity_id
+    attributes:
+      label: PARITY.md ID (if known)
+      placeholder: e.g. F-057
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe the expected interaction, menu location, or shortcut.

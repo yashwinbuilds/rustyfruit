@@ -8,7 +8,10 @@ use std::sync::{Arc, Mutex, OnceLock};
 use crossbeam_channel::{Receiver, Sender, bounded};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows_sys::Win32::Foundation::{GetLastError, HWND, LPARAM, LRESULT, RECT, WPARAM};
-use windows_sys::Win32::Graphics::Dwm::{DWM_BB_ENABLE, DWM_BLURBEHIND, DwmEnableBlurBehindWindow};
+use windows_sys::Win32::Graphics::Dwm::{
+    DWM_BB_ENABLE, DWM_BLURBEHIND, DWMWA_USE_IMMERSIVE_DARK_MODE, DwmEnableBlurBehindWindow,
+    DwmSetWindowAttribute,
+};
 use windows_sys::Win32::Graphics::Gdi::{
     BLACK_BRUSH, BeginPaint, EndPaint, FillRect, GetMonitorInfoW, GetStockObject, HBRUSH,
     MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow, PAINTSTRUCT,
@@ -23,7 +26,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     CS_DBLCLKS, CreateWindowExW, DefWindowProcW, DestroyWindow, EnumWindows, FindWindowExW,
     FindWindowW, GWL_EXSTYLE, GWL_STYLE, GWLP_HWNDPARENT, GWLP_USERDATA, GetClientRect,
     GetWindowLongPtrW, GetWindowPlacement, HWND_NOTOPMOST, HWND_TOP, HWND_TOPMOST, IsIconic,
-    RegisterClassW, SW_HIDE, SW_RESTORE, SW_SHOW, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE,
+    IsZoomed, RegisterClassW, SW_HIDE, SW_RESTORE, SW_SHOW, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE,
     SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, SendMessageTimeoutW, SetForegroundWindow, SetParent,
     SetWindowLongPtrW, SetWindowPlacement, SetWindowPos, SetWindowTextW, ShowWindow, SMTO_NORMAL,
     WINDOWPLACEMENT, WM_COMMAND, WM_DROPFILES, WM_ERASEBKGND, WM_KEYDOWN, WM_LBUTTONDBLCLK,
@@ -508,6 +511,32 @@ impl VideoHost {
         }
     }
 
+    pub fn set_titlebar_dark(&self, dark: bool) {
+        let val: i32 = i32::from(dark);
+        unsafe {
+            let _ = DwmSetWindowAttribute(
+                self.parent,
+                DWMWA_USE_IMMERSIVE_DARK_MODE as u32,
+                (&val as *const i32).cast(),
+                std::mem::size_of::<i32>() as u32,
+            );
+        }
+    }
+
+    pub fn set_window_titlebar_dark(window: &impl HasWindowHandle, dark: bool) {
+        if let Ok(hwnd) = extract_hwnd(window) {
+            let val: i32 = i32::from(dark);
+            unsafe {
+                let _ = DwmSetWindowAttribute(
+                    hwnd,
+                    DWMWA_USE_IMMERSIVE_DARK_MODE as u32,
+                    (&val as *const i32).cast(),
+                    std::mem::size_of::<i32>() as u32,
+                );
+            }
+        }
+    }
+
     pub fn set_always_on_top(&self, on_top: bool) {
         let insert = if on_top { HWND_TOPMOST } else { HWND_NOTOPMOST };
         unsafe {
@@ -527,6 +556,10 @@ impl VideoHost {
         unsafe { IsIconic(self.parent) != 0 }
     }
 
+    pub fn is_maximized(&self) -> bool {
+        unsafe { IsZoomed(self.parent) != 0 }
+    }
+
     pub fn hide_parent(&self) {
         unsafe { ShowWindow(self.parent, SW_HIDE) };
     }
@@ -540,7 +573,7 @@ impl VideoHost {
     }
 
     pub fn set_client_size(&self, w_px: i32, h_px: i32) {
-        if self.is_fullscreen() {
+        if self.is_fullscreen() || self.is_maximized() || self.is_minimized() {
             return;
         }
         unsafe {
@@ -731,13 +764,26 @@ impl VideoHost {
                 y: client_y,
             };
             windows_sys::Win32::Graphics::Gdi::ClientToScreen(self.parent, &mut pt);
+            let monitor = MonitorFromWindow(self.parent, MONITOR_DEFAULTTONEAREST);
+            let mut mi: MONITORINFO = std::mem::zeroed();
+            mi.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+            let (pw, ph) = (width_px.max(180), height_px.max(40));
+            let (sx, sy) = if GetMonitorInfoW(monitor, &mut mi) != 0 {
+                let rc = mi.rcWork;
+                (
+                    pt.x.clamp(rc.left, (rc.right - pw).max(rc.left)),
+                    pt.y.clamp(rc.top, (rc.bottom - ph).max(rc.top)),
+                )
+            } else {
+                (pt.x, pt.y)
+            };
             SetWindowPos(
                 hwnd,
                 HWND_TOPMOST,
-                pt.x,
-                pt.y,
-                width_px.max(180),
-                height_px.max(40),
+                sx,
+                sy,
+                pw,
+                ph,
                 SWP_NOACTIVATE | SWP_SHOWWINDOW,
             );
         }

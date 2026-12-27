@@ -10,6 +10,8 @@ It is NOT affiliated with, endorsed by, or branded as VLC or VideoLAN.
   - Official source for VLC 3.0.24: https://download.videolan.org/pub/videolan/vlc/3.0.24/vlc-3.0.24.tar.xz
 - **Slint 1.19.1** — Copyright © SixtyFPS GmbH, used under the **GPL-3.0-only** license option.
   - Source: https://github.com/slint-ui/slint
+- **Lucide Icons v1.96.0** — Copyright © Lucide Contributors, used under the **ISC** license.
+  - Source: https://github.com/lucide-icons/lucide
 - **Rust crate dependencies** — see `rust-port/Cargo.lock` for exact pinned versions.
 
 ## Corresponding Source

@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 572" width="960" height="572" role="img" aria-label="VLC 3.0.24 vs RustPlay 0.1.0 performance benchmark">
+<rect width="960" height="572" rx="12" fill="#0F0F12" stroke="#27272A" stroke-width="1"/>
+<text x="28" y="34" fill="#F4F4F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="700">VLC 3.0.24 vs RustPlay 0.1.0 — Runtime Benchmarks</text>
+<text x="28" y="54" fill="#A1A1AA" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">Windows x64 · 1920×1080 @ 125% DPI · Intel UHD Graphics · synth_colorbars.avi (640×360 BGR24) · n=1 sample</text>
+<rect x="748" y="24" width="12" height="12" rx="3" fill="#52525B"/>
+<text x="766" y="34" fill="#A1A1AA" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">VLC 3.0.24</text>
+<rect x="838" y="24" width="12" height="12" rx="3" fill="#D97706"/>
+<text x="856" y="34" fill="#F4F4F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600">RustPlay</text>
+<rect x="24" y="74" width="444" height="212" rx="10" fill="#16161B" stroke="#27272A" stroke-width="1"/>
+<text x="44" y="102" fill="#F4F4F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600">First Window Time (ms)</text>
+<text x="44" y="120" fill="#A1A1AA" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11">Lower is better · wall-clock from spawn to visible window</text>
+<line x1="44.0" y1="136" x2="44.0" y2="270" stroke="#232329" stroke-width="1"/>
+<line x1="107.5" y1="136" x2="107.5" y2="270" stroke="#232329" stroke-width="1"/>
+<line x1="171.0" y1="136" x2="171.0" y2="270" stroke="#232329" stroke-width="1"/>
+<line x1="234.5" y1="136" x2="234.5" y2="270" stroke="#232329" stroke-width="1"/>
+<line x1="298.0" y1="136" x2="298.0" y2="270" stroke="#232329" stroke-width="1"/>
+<text x="44" y="154.88" fill="#F4F4F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500">Idle launch (cold/first)</text>
+<rect x="44" y="160.88" width="238.4" height="10" rx="3" fill="#52525B"/>
+<text x="288.4" y="169.38" fill="#A1A1AA" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5">1,877 ms</text>
+<rect x="44" y="174.88" width="76.2" height="10" rx="3" fill="#D97706"/>
+<text x="126.2" y="183.38" fill="#F4F4F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600">600 ms</text>
+<rect x="372" y="162.88" width="76" height="22" rx="11" fill="#0F2417" stroke="#166534" stroke-width="1"/>
+<text x="410" y="177.88" text-anchor="middle" fill="#86EFAC" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600">−68.0%</text>
+<text x="44" y="219.88" fill="#F4F4F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500">Play AVI (warm)</text>
+<rect x="44" y="225.88" width="120.5" height="10" rx="3" fill="#52525B"/>
+<text x="170.5" y="234.38" fill="#A1A1AA" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5">949 ms</text>
+<rect x="44" y="239.88" width="88.6" height="10" rx="3" fill="#D97706"/>
+<text x="138.6" y="248.38" fill="#F4F4F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600">698 ms</text>
+<rect x="372" y="227.88" width="76" height="22" rx="11" fill="#0F2417" stroke="#166534" stroke-width="1"/>
+<text x="410" y="242.88" text-anchor="middle" fill="#86EFAC" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600">−26.5%</text>
+<rect x="492" y="74" width="444" height="212" rx="10" fill="#16161B" stroke="#27272A" stroke-width="1"/>
+<text x="512" y="102" fill="#F4F4F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600">CPU Usage (% of 1 core)</text>
+<text x="512" y="120" fill="#A1A1AA" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11">Lower is better · idle 2.0 s / playback 1.5 s window</text>
+<line x1="512.0" y1="136" x2="512.0" y2="270" stroke="#232329" stroke-width="1"/>
+<line x1="575.5" y1="136" x2="575.5" y2="270" stroke="#232329" stroke-width="1"/>
+<line x1="639.0" y1="136" x2="639.0" y2="270" stroke="#232329" stroke-width="1"/>
+<line x1="702.5" y1="136" x2="702.5" y2="270" stroke="#232329" stroke-width="1"/>
+<line x1="766.0" y1="136" x2="766.0" y2="270" stroke="#232329" stroke-width="1"/>
+<text x="512" y="154.88" fill="#F4F4F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500">Idle</text>
+<rect x="512" y="160.88" width="41.3" height="10" rx="3" fill="#52525B"/>
+<text x="559.3" y="169.38" fill="#A1A1AA" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5">3.90%</text>
+<rect x="512" y="174.88" width="0.0" height="10" rx="3" fill="#D97706"/>
+<text x="518.0" y="183.38" fill="#F4F4F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600">0.00%</text>
+<rect x="840" y="162.88" width="76" height="22" rx="11" fill="#0F2417" stroke="#166534" stroke-width="1"/>
+<text x="878" y="177.88" text-anchor="middle" fill="#86EFAC" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600">−3.90 pp</text>
+<text x="512" y="219.88" fill="#F4F4F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500">Play AVI (640×360)</text>
+<rect x="512" y="225.88" width="220.5" height="10" rx="3" fill="#52525B"/>
+<text x="738.5" y="234.38" fill="#A1A1AA" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5">20.83%</text>
+<rect x="512" y="239.88" width="99.2" height="10" rx="3" fill="#D97706"/>
+<text x="617.2" y="248.38" fill="#F4F4F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600">9.37%</text>
+<rect x="840" y="227.88" width="76" height="22" rx="11" fill="#0F2417" stroke="#166534" stroke-width="1"/>
+<text x="878" y="242.88" text-anchor="middle" fill="#86EFAC" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600">−55.0%</text>
+<rect x="24" y="304" width="444" height="236" rx="10" fill="#16161B" stroke="#27272A" stroke-width="1"/>
+<text x="44" y="332" fill="#F4F4F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600">Working Set RAM (MiB)</text>
+<text x="44" y="350" fill="#A1A1AA" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11">Lower is better · resident physical memory</text>
+<line x1="44.0" y1="366" x2="44.0" y2="524" stroke="#232329" stroke-width="1"/>
+<line x1="107.5" y1="366" x2="107.5" y2="524" stroke="#232329" stroke-width="1"/>
+<line x1="171.0" y1="366" x2="171.0" y2="524" stroke="#232329" stroke-width="1"/>
+<line x1="234.5" y1="366" x2="234.5" y2="524" stroke="#232329" stroke-width="1"/>
+<line x1="298.0" y1="366" x2="298.0" y2="524" stroke="#232329" stroke-width="1"/>
+<text x="44" y="381.05333333333334" fill="#F4F4F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500">Idle WS</text>
+<rect x="44" y="387.05333333333334" width="97.4" height="10" rx="3" fill="#52525B"/>
+<text x="147.4" y="395.55333333333334" fill="#A1A1AA" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5">76.7 MiB</text>
+<rect x="44" y="401.05333333333334" width="81.2" height="10" rx="3" fill="#D97706"/>
+<text x="131.2" y="409.55333333333334" fill="#F4F4F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600">63.9 MiB</text>
+<rect x="372" y="389.05333333333334" width="76" height="22" rx="11" fill="#0F2417" stroke="#166534" stroke-width="1"/>
+<text x="410" y="404.05333333333334" text-anchor="middle" fill="#86EFAC" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600">−16.7%</text>
+<text x="44" y="432.38666666666666" fill="#F4F4F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500">Play AVI WS</text>
+<rect x="44" y="438.38666666666666" width="217.9" height="10" rx="3" fill="#52525B"/>
+<text x="267.9" y="446.88666666666666" fill="#A1A1AA" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5">171.5 MiB</text>
+<rect x="44" y="452.38666666666666" width="177.1" height="10" rx="3" fill="#D97706"/>
+<text x="227.1" y="460.88666666666666" fill="#F4F4F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600">139.4 MiB</text>
+<rect x="372" y="440.38666666666666" width="76" height="22" rx="11" fill="#0F2417" stroke="#166534" stroke-width="1"/>
+<text x="410" y="455.38666666666666" text-anchor="middle" fill="#86EFAC" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600">−18.7%</text>
+<text x="44" y="483.72" fill="#F4F4F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500">Play AVI Peak WS</text>
+<rect x="44" y="489.72" width="229.7" height="10" rx="3" fill="#52525B"/>
+<text x="279.7" y="498.22" fill="#A1A1AA" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5">180.8 MiB</text>
+<rect x="44" y="503.72" width="179.5" height="10" rx="3" fill="#D97706"/>
+<text x="229.5" y="512.22" fill="#F4F4F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600">141.4 MiB</text>
+<rect x="372" y="491.72" width="76" height="22" rx="11" fill="#0F2417" stroke="#166534" stroke-width="1"/>
+<text x="410" y="506.72" text-anchor="middle" fill="#86EFAC" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600">−21.8%</text>
+<rect x="492" y="304" width="444" height="236" rx="10" fill="#16161B" stroke="#27272A" stroke-width="1"/>
+<text x="512" y="332" fill="#F4F4F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600">Committed Private Bytes (MiB)</text>
+<text x="512" y="350" fill="#A1A1AA" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11">Honest trade-off · VLC commits less virtual memory</text>
+<line x1="512.0" y1="366" x2="512.0" y2="524" stroke="#232329" stroke-width="1"/>
+<line x1="575.5" y1="366" x2="575.5" y2="524" stroke="#232329" stroke-width="1"/>
+<line x1="639.0" y1="366" x2="639.0" y2="524" stroke="#232329" stroke-width="1"/>
+<line x1="702.5" y1="366" x2="702.5" y2="524" stroke="#232329" stroke-width="1"/>
+<line x1="766.0" y1="366" x2="766.0" y2="524" stroke="#232329" stroke-width="1"/>
+<text x="512" y="388.24" fill="#F4F4F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500">Idle Private</text>
+<rect x="512" y="394.24" width="57.0" height="10" rx="3" fill="#52525B"/>
+<text x="575.0" y="402.74" fill="#A1A1AA" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5">44.9 MiB</text>
+<rect x="512" y="408.24" width="121.0" height="10" rx="3" fill="#EF4444"/>
+<text x="639.0" y="416.74" fill="#F4F4F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600">95.3 MiB</text>
+<rect x="840" y="396.24" width="76" height="22" rx="11" fill="#2A1215" stroke="#7F1D1D" stroke-width="1"/>
+<text x="878" y="411.24" text-anchor="middle" fill="#FCA5A5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600">+112%</text>
+<text x="512" y="465.24" fill="#F4F4F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500">Play AVI Private</text>
+<rect x="512" y="471.24" width="184.3" height="10" rx="3" fill="#52525B"/>
+<text x="702.3" y="479.74" fill="#A1A1AA" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5">145.2 MiB</text>
+<rect x="512" y="485.24" width="231.6" height="10" rx="3" fill="#EF4444"/>
+<text x="749.6" y="493.74" fill="#F4F4F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600">182.3 MiB</text>
+<rect x="840" y="473.24" width="76" height="22" rx="11" fill="#2A1215" stroke="#7F1D1D" stroke-width="1"/>
+<text x="878" y="488.24" text-anchor="middle" fill="#FCA5A5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600">+25.6%</text>
+<text x="28" y="558" fill="#71717A" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10">Sources: docs/BASELINE.md (VLC 3.0.24 isolated flags) and latest RustPlay 0.1.0 release binary (e2e_rustplay.py). Red bars mark regressions.</text>
+</svg>

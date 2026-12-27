@@ -1,32 +1,44 @@
 import { Theme } from "theme.slint";
+import { IconCheck } from "icons.slint";
 
 export component RpButton inherits Rectangle {
     in property <string> label;
     in property <bool> primary: false;
     in property <bool> active: false;
+    in property <bool> danger: false;
     in property <bool> enabled: true;
-    in property <length> font-size: 12px;
-    in property <length> h-pad: 12px;
+    in property <length> font-size: Theme.font-md;
+    in property <length> h-pad: Theme.space-3;
     in property <string> hint: "";
     callback clicked;
     callback hovered(string);
 
-    min-height: 29px;
+    height: 30px;
+    horizontal-stretch: 0;
     min-width: label-txt.preferred-width + h-pad * 2;
-    border-radius: 6px;
-    border-width: 1px;
-    border-color: primary ? (ta.has-hover ? Theme.accent-hover : Theme.accent)
-        : (active ? Theme.accent : (ta.has-hover ? Theme.border-strong : Theme.border));
+    border-radius: Theme.radius-md;
+    border-width: fs.has-focus ? 1.5px : 1px;
+    border-color: fs.has-focus ? Theme.accent
+        : danger ? Theme.danger
+        : primary ? (ta.has-hover ? Theme.accent-hover : Theme.accent)
+        : active ? Theme.accent
+        : ta.has-hover ? Theme.border-strong
+        : Theme.border;
     background: !enabled ? Theme.bg-canvas
+        : danger ? (ta.has-hover ? Theme.danger : Theme.danger-soft)
         : primary ? (ta.pressed ? Theme.accent : (ta.has-hover ? Theme.accent-hover : Theme.accent))
         : active ? Theme.accent-soft
         : ta.pressed ? Theme.bg-active
         : ta.has-hover ? Theme.bg-hover
         : Theme.bg-elevated;
 
+    animate background { duration: 110ms; }
+    animate border-color { duration: 110ms; }
+
     label-txt := Text {
         text: root.label;
         color: !root.enabled ? Theme.text-muted
+            : root.danger ? (ta.has-hover ? Theme.accent-text : Theme.danger)
             : root.primary ? Theme.accent-text
             : root.active ? Theme.accent-hover
             : Theme.text-primary;
@@ -36,12 +48,22 @@ export component RpButton inherits Rectangle {
         vertical-alignment: center;
     }
 
-    ta := TouchArea {
+    fs := FocusScope {
         enabled: root.enabled;
-        mouse-cursor: root.enabled ? pointer : default;
-        clicked => { root.clicked(); }
-        changed has-hover => {
-            root.hovered(self.has-hover ? root.hint : "");
+        key-pressed(ev) => {
+            if ev.text == Key.Return || ev.text == " " {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+        ta := TouchArea {
+            enabled: root.enabled;
+            mouse-cursor: root.enabled ? pointer : default;
+            clicked => { root.clicked(); }
+            changed has-hover => {
+                root.hovered(self.has-hover ? root.hint : "");
+            }
         }
     }
 }
@@ -49,7 +71,7 @@ export component RpButton inherits Rectangle {
 export component RpIconButton inherits Rectangle {
     in property <bool> active: false;
     in property <bool> enabled: true;
-    in property <length> btn-size: 32px;
+    in property <length> btn-size: 30px;
     in property <string> hint: "";
     in property <color> icon-color: active ? Theme.accent-hover : (ta.has-hover ? Theme.text-primary : Theme.text-secondary);
     callback clicked;
@@ -59,8 +81,10 @@ export component RpIconButton inherits Rectangle {
 
     width: root.btn-size;
     height: root.btn-size;
-    border-radius: 6px;
-    border-width: active ? 1px : 0px;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    border-radius: Theme.radius-sm;
+    border-width: fs.has-focus ? 1.5px : (active ? 1px : 0px);
     border-color: Theme.accent;
     background: !enabled ? transparent
         : active ? Theme.accent-soft
@@ -68,6 +92,8 @@ export component RpIconButton inherits Rectangle {
         : ta.has-hover ? Theme.bg-hover
         : transparent;
 
+    animate background { duration: 110ms; }
+
     HorizontalLayout {
         alignment: center;
         VerticalLayout {
@@ -76,26 +102,42 @@ export component RpIconButton inherits Rectangle {
         }
     }
 
-    ta := TouchArea {
+    fs := FocusScope {
         enabled: root.enabled;
-        mouse-cursor: root.enabled ? pointer : default;
-        clicked => { root.clicked(); }
-        changed has-hover => {
-            root.hovered(self.has-hover ? root.hint : "");
+        key-pressed(ev) => {
+            if ev.text == Key.Return || ev.text == " " {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+        ta := TouchArea {
+            enabled: root.enabled;
+            mouse-cursor: root.enabled ? pointer : default;
+            clicked => { root.clicked(); }
+            changed has-hover => {
+                root.hovered(self.has-hover ? root.hint : "");
+            }
         }
     }
 }
 
 export component RpHeroButton inherits Rectangle {
-    in property <length> btn-size: 38px;
+    in property <length> btn-size: 36px;
     in property <string> hint: "";
     callback clicked;
     callback hovered(string);
 
     width: root.btn-size;
     height: root.btn-size;
-    border-radius: 10px;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    border-radius: Theme.radius-lg;
+    border-width: fs.has-focus ? 2px : 0px;
+    border-color: Theme.text-primary;
     background: ta.pressed ? Theme.accent : (ta.has-hover ? Theme.accent-hover : Theme.accent);
+
+    animate background { duration: 110ms; }
 
     HorizontalLayout {
         alignment: center;
@@ -105,11 +147,20 @@ export component RpHeroButton inherits Rectangle {
         }
     }
 
-    ta := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
-        changed has-hover => {
-            root.hovered(self.has-hover ? root.hint : "");
+    fs := FocusScope {
+        key-pressed(ev) => {
+            if ev.text == Key.Return || ev.text == " " {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+        ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.clicked(); }
+            changed has-hover => {
+                root.hovered(self.has-hover ? root.hint : "");
+            }
         }
     }
 }
@@ -123,21 +174,27 @@ export component RpPillButton inherits Rectangle {
 
     out property <color> fg: root.active ? Theme.accent-hover : (ta.has-hover ? Theme.text-primary : Theme.text-secondary);
 
-    height: 30px;
+    height: 28px;
     horizontal-stretch: 0;
-    preferred-width: row.preferred-width + 18px;
-    max-width: row.preferred-width + 22px;
-    border-radius: 6px;
-    border-width: 1px;
-    border-color: active ? Theme.accent : (ta.has-hover ? Theme.border-strong : Theme.border);
+    vertical-stretch: 0;
+    preferred-width: row.preferred-width + 16px;
+    max-width: row.preferred-width + 20px;
+    border-radius: Theme.radius-md;
+    border-width: fs.has-focus ? 1.5px : 1px;
+    border-color: fs.has-focus ? Theme.accent
+        : active ? Theme.accent
+        : (ta.has-hover ? Theme.border-strong : Theme.border);
     background: active ? Theme.accent-soft
         : ta.pressed ? Theme.bg-active
         : ta.has-hover ? Theme.bg-hover
         : transparent;
 
+    animate background { duration: 110ms; }
+    animate border-color { duration: 110ms; }
+
     row := HorizontalLayout {
-        padding-left: 9px;
-        padding-right: 9px;
+        padding-left: Theme.space-2;
+        padding-right: Theme.space-2;
         spacing: 5px;
         alignment: center;
         VerticalLayout {
@@ -147,49 +204,159 @@ export component RpPillButton inherits Rectangle {
         Text {
             text: root.label;
             color: root.active ? Theme.accent-hover : Theme.text-primary;
-            font-size: 11px;
+            font-size: Theme.font-sm;
             font-weight: 500;
             vertical-alignment: center;
         }
     }
 
-    ta := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
-        changed has-hover => {
-            root.hovered(self.has-hover ? root.hint : "");
+    fs := FocusScope {
+        key-pressed(ev) => {
+            if ev.text == Key.Return || ev.text == " " {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+        ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.clicked(); }
+            changed has-hover => {
+                root.hovered(self.has-hover ? root.hint : "");
+            }
+        }
+    }
+}
+
+export component RpCheckBox inherits Rectangle {
+    in property <string> text;
+    in-out property <bool> checked: false;
+    in property <bool> enabled: true;
+    callback toggled;
+
+    height: 24px;
+    horizontal-stretch: 0;
+    background: transparent;
+
+    HorizontalLayout {
+        spacing: Theme.space-2;
+        alignment: start;
+
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 16px;
+                height: 16px;
+                border-radius: 4px;
+                border-width: fs.has-focus ? 1.5px : 1px;
+                border-color: fs.has-focus ? Theme.accent-hover
+                    : root.checked ? Theme.accent
+                    : (ta.has-hover ? Theme.border-strong : Theme.border-strong);
+                background: !root.enabled ? Theme.bg-canvas
+                    : root.checked ? (ta.has-hover ? Theme.accent-hover : Theme.accent)
+                    : (ta.has-hover ? Theme.bg-hover : Theme.bg-elevated);
+
+                animate background { duration: 100ms; }
+                animate border-color { duration: 100ms; }
+
+                if root.checked: HorizontalLayout {
+                    alignment: center;
+                    VerticalLayout {
+                        alignment: center;
+                        IconCheck { width: 11px; height: 11px; tint: Theme.accent-text; }
+                    }
+                }
+            }
+        }
+
+        if root.text != "": Text {
+            text: root.text;
+            color: !root.enabled ? Theme.text-muted : Theme.text-primary;
+            font-size: Theme.font-md;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    fs := FocusScope {
+        enabled: root.enabled;
+        key-pressed(ev) => {
+            if ev.text == " " || ev.text == Key.Return {
+                root.checked = !root.checked;
+                root.toggled();
+                return accept;
+            }
+            reject
+        }
+        ta := TouchArea {
+            enabled: root.enabled;
+            mouse-cursor: root.enabled ? pointer : default;
+            clicked => {
+                root.checked = !root.checked;
+                root.toggled();
+            }
         }
     }
 }
 
 export component RpDivider inherits Rectangle {
     width: 1px;
-    height: 20px;
+    height: 18px;
     background: Theme.border;
+}
+
+export component RpSectionHeader inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle: "";
+
+    height: inner.preferred-height;
+    vertical-stretch: 0;
+    background: transparent;
+
+    inner := VerticalLayout {
+        spacing: 2px;
+
+        Text {
+            text: root.title;
+            color: Theme.text-primary;
+            font-size: Theme.font-lg;
+            font-weight: 600;
+        }
+        if root.subtitle != "": Text {
+            text: root.subtitle;
+            color: Theme.text-secondary;
+            font-size: Theme.font-sm;
+            wrap: word-wrap;
+        }
+        Rectangle { height: Theme.space-1; }
+        Rectangle { height: 1px; background: Theme.border; }
+    }
 }
 
 export component RpMenuTab inherits Rectangle {
     in property <string> label;
     in property <bool> opened: false;
-    callback clicked;
+    callback clicked(length);
 
-    min-width: txt.preferred-width + 18px;
-    height: 28px;
+    min-width: txt.preferred-width + Theme.space-4;
+    height: Theme.menu-bar-h;
     background: opened ? Theme.bg-active : (ta.has-hover ? Theme.bg-hover : transparent);
+
+    animate background { duration: 100ms; }
 
     txt := Text {
         text: root.label;
-        color: opened ? Theme.text-primary : (ta.has-hover ? Theme.text-primary : Theme.text-secondary);
-        font-size: 12px;
+        color: opened || ta.has-hover ? Theme.text-primary : Theme.text-secondary;
+        font-size: Theme.font-md;
         font-weight: opened ? 500 : 400;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
 
     if opened: Rectangle {
-        x: 6px;
+        x: Theme.space-1;
         y: parent.height - 2px;
-        width: parent.width - 12px;
+        width: parent.width - Theme.space-2;
         height: 2px;
         border-radius: 1px;
         background: Theme.accent;
@@ -197,22 +364,29 @@ export component RpMenuTab inherits Rectangle {
 
     ta := TouchArea {
         mouse-cursor: pointer;
-        clicked => { root.clicked(); }
+        clicked => { root.clicked(root.x); }
     }
 }
 
 export component RpProgressSlider inherits Rectangle {
     in-out property <float> value: 0.0;
+    in property <float> minimum: 0.0;
     in property <float> maximum: 1.0;
     in property <bool> enabled: true;
     in property <[float]> chapter-positions: [];
+    in property <bool> has-boost: false;
+    in property <float> boost-threshold: 100.0;
     in property <length> track-height: 4px;
+    in property <length> slider-height: 20px;
     callback changed(float);
     callback dragged(float);
 
-    height: 20px;
+    height: root.slider-height;
 
-    property <float> clamped: root.maximum > 0.0 ? Math.clamp(root.value / root.maximum, 0.0, 1.0) : 0.0;
+    property <float> span: Math.max(0.0001, root.maximum - root.minimum);
+    property <float> clamped: Math.clamp((root.value - root.minimum) / root.span, 0.0, 1.0);
+    property <bool> is-boosting: root.has-boost && root.value > root.boost-threshold + 0.5;
+    property <float> boost-pos: Math.clamp((root.boost-threshold - root.minimum) / root.span, 0.0, 1.0);
     property <length> active-track-h: (ta.has-hover || ta.pressed) ? root.track-height + 2px : root.track-height;
 
     track := Rectangle {
@@ -228,11 +402,22 @@ export component RpProgressSlider inherits Rectangle {
             height: parent.height;
             width: parent.width * root.clamped;
             border-radius: root.active-track-h / 2;
-            background: root.enabled ? (ta.has-hover || ta.pressed ? Theme.accent-hover : Theme.accent) : Theme.text-muted;
+            background: !root.enabled ? Theme.text-muted
+                : root.is-boosting ? Theme.danger
+                : (ta.has-hover || ta.pressed ? Theme.accent-hover : Theme.accent);
+        }
+
+        if root.has-boost && root.maximum > root.boost-threshold + 0.5: Rectangle {
+            x: parent.width * root.boost-pos - 1px;
+            y: -2px;
+            width: 2px;
+            height: parent.height + 4px;
+            border-radius: 1px;
+            background: Theme.text-primary;
+            opacity: 0.7;
         }
     }
 
-    // Chapter markers (F-009)
     for pos in root.chapter-positions: Rectangle {
         x: Math.clamp(pos, 0.0, 1.0) * parent.width - 1px;
         y: (parent.height - 10px) / 2;
@@ -243,10 +428,9 @@ export component RpProgressSlider inherits Rectangle {
         opacity: 0.65;
     }
 
-    // Thumb indicator
     Rectangle {
         visible: root.enabled;
-        property <length> thumb-sz: (ta.has-hover || ta.pressed) ? 14px : 11px;
+        property <length> thumb-sz: (ta.has-hover || ta.pressed || fs.has-focus) ? 14px : 11px;
         x: Math.clamp(parent.width * root.clamped - thumb-sz / 2, 0px, parent.width - thumb-sz);
         y: (parent.height - thumb-sz) / 2;
         width: thumb-sz;
@@ -254,24 +438,27 @@ export component RpProgressSlider inherits Rectangle {
         border-radius: thumb-sz / 2;
         background: ta.pressed ? Theme.accent-hover : Theme.text-primary;
         border-width: 2px;
-        border-color: ta.has-hover || ta.pressed ? Theme.accent : Theme.bg-surface;
+        border-color: (ta.has-hover || ta.pressed || fs.has-focus) ? Theme.accent : Theme.bg-surface;
     }
 
-    ta := TouchArea {
+    fs := FocusScope {
         enabled: root.enabled;
-        mouse-cursor: root.enabled ? pointer : default;
-        moved => {
-            if self.pressed && root.width > 0px {
-                let p = Math.clamp(self.mouse-x / root.width, 0.0, 1.0) * root.maximum;
-                root.value = p;
-                root.dragged(p);
+        ta := TouchArea {
+            enabled: root.enabled;
+            mouse-cursor: root.enabled ? pointer : default;
+            moved => {
+                if self.pressed && root.width > 0px {
+                    let p = root.minimum + Math.clamp(self.mouse-x / root.width, 0.0, 1.0) * root.span;
+                    root.value = p;
+                    root.dragged(p);
+                }
             }
-        }
-        pointer-event(ev) => {
-            if ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left && root.width > 0px {
-                let p = Math.clamp(self.mouse-x / root.width, 0.0, 1.0) * root.maximum;
-                root.value = p;
-                root.changed(p);
+            pointer-event(ev) => {
+                if ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left && root.width > 0px {
+                    let p = root.minimum + Math.clamp(self.mouse-x / root.width, 0.0, 1.0) * root.span;
+                    root.value = p;
+                    root.changed(p);
+                }
             }
         }
     }
@@ -285,41 +472,44 @@ export component RpMenuRow inherits Rectangle {
     in property <bool> enabled: true;
     callback clicked;
 
-    height: separator ? 7px : 26px;
+    height: separator ? 9px : 26px;
     background: !separator && enabled && ta.has-hover ? Theme.accent : transparent;
-    border-radius: 4px;
+    border-radius: Theme.radius-sm;
 
     if separator: Rectangle {
-        x: 8px;
-        y: 3px;
-        width: parent.width - 16px;
+        x: Theme.space-2;
+        y: 4px;
+        width: parent.width - Theme.space-4;
         height: 1px;
         background: Theme.border;
     }
 
     if !separator: HorizontalLayout {
-        padding-left: 8px;
+        padding-left: Theme.space-2;
         padding-right: 10px;
-        spacing: 8px;
+        spacing: Theme.space-2;
         alignment: space-between;
 
         HorizontalLayout {
             spacing: 6px;
             Rectangle {
-                width: 12px;
-                if root.checked: Rectangle {
-                    width: 6px;
-                    height: 6px;
-                    border-radius: 3px;
-                    x: (parent.width - self.width) / 2;
-                    y: (parent.height - self.height) / 2;
-                    background: ta.has-hover && root.enabled ? Theme.accent-text : Theme.accent;
+                width: 14px;
+                if root.checked: HorizontalLayout {
+                    alignment: center;
+                    VerticalLayout {
+                        alignment: center;
+                        IconCheck {
+                            width: 12px;
+                            height: 12px;
+                            tint: ta.has-hover && root.enabled ? Theme.accent-text : Theme.accent;
+                        }
+                    }
                 }
             }
             Text {
                 text: root.label;
                 color: !root.enabled ? Theme.text-muted : (ta.has-hover ? Theme.accent-text : Theme.text-primary);
-                font-size: 12px;
+                font-size: Theme.font-md;
                 vertical-alignment: center;
                 overflow: elide;
             }
@@ -328,7 +518,7 @@ export component RpMenuRow inherits Rectangle {
         Text {
             text: root.shortcut;
             color: !root.enabled ? Theme.text-muted : (ta.has-hover ? Theme.accent-text : Theme.text-muted);
-            font-size: 11px;
+            font-size: Theme.font-sm;
             vertical-alignment: center;
         }
     }

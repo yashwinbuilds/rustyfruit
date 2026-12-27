@@ -1,6 +1,7 @@
 import { Theme } from "theme.slint";
-import { RpButton } from "widgets.slint";
-import { CheckBox, ComboBox, LineEdit, ScrollView, Slider, SpinBox, TabWidget } from "std-widgets.slint";
+import { RpButton, RpCheckBox, RpProgressSlider, RpSectionHeader } from "widgets.slint";
+import { IconAlert, IconInfo, IconLock } from "icons.slint";
+import { ComboBox, LineEdit, Palette, ScrollView, SpinBox, TabWidget } from "std-widgets.slint";
 
 export struct BookmarkRow { name: string, time-text: string, bytes-text: string, time-ms: int }
 export struct HotkeyRow { action: string, description: string, binding: string }
@@ -13,7 +14,7 @@ export component DialogWindow inherits Window {
     title: root.dialog-title;
     icon: @image-url("../assets/rustplay-logo.png");
     min-width: 660px;
-    min-height: 460px;
+    min-height: 440px;
     preferred-width: 760px;
     preferred-height: 540px;
     background: Theme.bg-canvas;
@@ -23,12 +24,17 @@ export component DialogWindow inherits Window {
     in-out property <string> status-banner: "";
     callback close-requested;
 
-    // --- Open Media (F-078..F-082) ---
+    public function sync-palette(dark: bool) {
+        Theme.dark = dark;
+        Palette.color-scheme = dark ? ColorScheme.dark : ColorScheme.light;
+    }
+
+    // --- Open Media ---
     in-out property <string> open-file-path: "";
     in-out property <string> open-sub-path: "";
     in-out property <string> open-net-url: "";
     in-out property <string> open-disc-device: "D:";
-    in-out property <int> open-disc-kind: 0; // 0 DVD, 1 Blu-ray, 2 Audio CD, 3 VCD
+    in-out property <int> open-disc-kind: 0;
     in-out property <bool> open-disc-no-menus: false;
     in-out property <string> open-disc-title: "";
     in-out property <string> open-disc-chapter: "";
@@ -44,16 +50,16 @@ export component DialogWindow inherits Window {
     in property <[string]> optical-drives: [];
     callback open-browse-file;
     callback open-browse-sub;
-    callback open-submit(int, bool); // tab (0 file, 1 disc, 2 net, 3 cap), enqueue
+    callback open-submit(int, bool);
     callback open-url-submit(bool);
 
-    // --- Go to Time (F-045) ---
+    // --- Go to Time ---
     in-out property <int> goto-h: 0;
     in-out property <int> goto-m: 0;
     in-out property <int> goto-s: 0;
     callback goto-apply;
 
-    // --- Bookmarks (F-046) ---
+    // --- Bookmarks ---
     in-out property <string> bm-new-name: "";
     in property <[BookmarkRow]> bookmarks: [];
     callback bm-create;
@@ -61,12 +67,12 @@ export component DialogWindow inherits Window {
     callback bm-delete(int);
     callback bm-clear;
 
-    // --- Effects (F-067..F-075) ---
+    // --- Effects ---
     in-out property <bool> fx-eq-enabled: false;
     in-out property <int> fx-eq-preset: 0;
     in property <[string]> fx-eq-preset-names: [];
     in-out property <float> fx-eq-preamp: 12.0;
-    in-out property <[EqBand]> fx-eq-bands: [];
+    in property <[EqBand]> fx-eq-bands: [];
     in-out property <bool> fx-eq-2pass: false;
     in-out property <bool> fx-comp-en: false;
     in-out property <bool> fx-spat-en: false;
@@ -103,7 +109,7 @@ export component DialogWindow inherits Window {
     callback fx-apply-reload;
     callback fx-browse-logo;
 
-    // --- Media Info (F-083, F-088) ---
+    // --- Media Info ---
     in-out property <string> info-title: "";
     in-out property <string> info-artist: "";
     in-out property <string> info-album: "";
@@ -118,7 +124,7 @@ export component DialogWindow inherits Window {
     callback info-refresh-stats;
     callback info-fingerprint;
 
-    // --- Messages / Modules (F-085, F-086) ---
+    // --- Messages / Modules ---
     in-out property <string> msg-filter: "";
     in-out property <int> msg-verbosity: 2;
     in property <string> msg-log-text: "";
@@ -128,7 +134,7 @@ export component DialogWindow inherits Window {
     callback msg-save;
     callback msg-filter-changed(string);
 
-    // --- Convert / Stream / Profiles / VLM (F-105..F-108) ---
+    // --- Convert / Stream / Profiles / VLM ---
     in-out property <string> conv-src: "";
     in-out property <string> conv-dst: "";
     in-out property <int> conv-profile-idx: 0;
@@ -137,7 +143,7 @@ export component DialogWindow inherits Window {
     in-out property <bool> conv-deinterlace: false;
     in-out property <bool> conv-dump-raw: false;
     in-out property <string> stream-src: "";
-    in-out property <int> stream-proto: 0; // 0 HTTP, 1 RTSP, 2 UDP, 3 RTP/TS, 4 MMSH, 5 RIST, 6 File
+    in-out property <int> stream-proto: 0;
     in-out property <string> stream-host: "127.0.0.1";
     in-out property <int> stream-port: 8080;
     in-out property <string> stream-path: "/live";
@@ -176,11 +182,11 @@ export component DialogWindow inherits Window {
     in-out property <int> prog-sid-value: 1;
     callback prog-sid-apply;
 
-    // --- Preferences (F-092..F-101, F-104, F-110, F-113) ---
+    // --- Preferences ---
     in-out property <bool> pref-dark: true;
     in-out property <int> pref-lang-idx: 0;
     in property <[string]> pref-lang-names: [];
-    in-out property <bool> pref-auto-resize: true;
+    in-out property <bool> pref-auto-resize: false;
     in-out property <bool> pref-show-fsc: true;
     in-out property <bool> pref-systray: true;
     in-out property <bool> pref-close-to-tray: false;
@@ -189,8 +195,8 @@ export component DialogWindow inherits Window {
     in-out property <bool> pref-playlist-enqueue: false;
     in-out property <bool> pref-recent-enabled: true;
     in-out property <string> pref-recent-filter: "";
-    in-out property <int> pref-continue-mode: 1; // 0 Never, 1 Ask, 2 Always
-    in-out property <int> pref-max-vol: 125;
+    in-out property <int> pref-continue-mode: 1;
+    in-out property <int> pref-max-vol: 200;
     in-out property <bool> pref-remember-vol: true;
     in-out property <bool> pref-meta-net: false;
     in-out property <string> pref-aout: "";
@@ -239,7 +245,7 @@ export component DialogWindow inherits Window {
     in-out property <bool> firstrun-meta-net: false;
     callback firstrun-accept;
     in property <string> help-version-text: "";
-    in property <string> vlc-dlg-kind: ""; // "error", "login", "question", "progress"
+    in property <string> vlc-dlg-kind: "";
     in property <string> vlc-dlg-title: "";
     in property <string> vlc-dlg-text: "";
     in property <string> vlc-dlg-cancel: "Cancel";
@@ -249,339 +255,432 @@ export component DialogWindow inherits Window {
     in-out property <string> vlc-dlg-pass: "";
     in-out property <bool> vlc-dlg-store: false;
     in property <float> vlc-dlg-progress: 0.0;
-    callback vlc-dlg-submit(int); // 0 cancel, 1 action1/login, 2 action2
+    callback vlc-dlg-submit(int);
 
     VerticalLayout {
-        padding: 12px;
-        spacing: 8px;
+        padding: Theme.space-3;
+        spacing: Theme.space-2;
 
-        // Content switcher
         Rectangle {
             vertical-stretch: 1;
             background: Theme.bg-surface;
-            border-radius: 6px;
+            border-radius: Theme.radius-md;
             border-width: 1px;
             border-color: Theme.border;
             clip: true;
 
+            // --- OPEN MEDIA ---
             if active-dialog == "open": VerticalLayout {
-                padding: 12px;
-                spacing: 8px;
+                padding: Theme.space-3;
+                spacing: Theme.space-3;
+
                 tabs := TabWidget {
                     vertical-stretch: 1;
                     Tab {
                         title: "File";
                         VerticalLayout {
-                            padding: 10px;
-                            spacing: 8px;
-                            Text { text: "Media file path:"; color: Theme.text-secondary; font-size: 12px; }
+                            alignment: start;
+                            padding: Theme.space-3;
+                            spacing: Theme.space-2;
+                            Text { text: "Media file path"; color: Theme.text-secondary; font-size: Theme.font-md; }
                             HorizontalLayout {
-                                spacing: 6px;
-                                LineEdit { text <=> root.open-file-path; placeholder-text: "Select a video, audio, or playlist file..."; }
-                                RpButton { label: "Browse..."; clicked => { root.open-browse-file(); } }
+                                spacing: Theme.space-2;
+                                LineEdit { height: 32px; text <=> root.open-file-path; placeholder-text: "Select a video, audio, or playlist file..."; }
+                                VerticalLayout { alignment: center; RpButton { label: "Browse..."; clicked => { root.open-browse-file(); } } }
                             }
-                            Text { text: "External subtitle (optional):"; color: Theme.text-secondary; font-size: 12px; }
+                            Rectangle { height: Theme.space-1; }
+                            Text { text: "External subtitle (optional)"; color: Theme.text-secondary; font-size: Theme.font-md; }
                             HorizontalLayout {
-                                spacing: 6px;
-                                LineEdit { text <=> root.open-sub-path; placeholder-text: ".srt / .ass / .ssa / .vtt ..."; }
-                                RpButton { label: "Browse..."; clicked => { root.open-browse-sub(); } }
+                                spacing: Theme.space-2;
+                                LineEdit { height: 32px; text <=> root.open-sub-path; placeholder-text: ".srt, .ass, .ssa, .vtt..."; }
+                                VerticalLayout { alignment: center; RpButton { label: "Browse..."; clicked => { root.open-browse-sub(); } } }
                             }
                         }
                     }
                     Tab {
                         title: "Disc";
                         VerticalLayout {
-                            padding: 10px;
-                            spacing: 8px;
+                            alignment: start;
+                            padding: Theme.space-3;
+                            spacing: Theme.space-2;
                             HorizontalLayout {
-                                spacing: 8px;
-                                Text { text: "Type:"; color: Theme.text-secondary; vertical-alignment: center; }
+                                spacing: Theme.space-2;
+                                Text { text: "Type"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; }
                                 ComboBox {
+                                    height: 32px;
                                     model: ["DVD", "Blu-ray", "Audio CD", "SVCD / VCD"];
                                     current-index <=> root.open-disc-kind;
                                 }
-                                CheckBox { text: "No disc menus"; checked <=> root.open-disc-no-menus; }
+                                VerticalLayout { alignment: center; RpCheckBox { text: "No disc menus"; checked <=> root.open-disc-no-menus; } }
                             }
                             HorizontalLayout {
-                                spacing: 8px;
-                                Text { text: "Device:"; color: Theme.text-secondary; vertical-alignment: center; }
-                                LineEdit { text <=> root.open-disc-device; placeholder-text: "D: or VIDEO_TS folder"; }
+                                spacing: Theme.space-2;
+                                Text { text: "Device"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; }
+                                LineEdit { height: 32px; text <=> root.open-disc-device; placeholder-text: "D: or VIDEO_TS folder"; }
                             }
                             HorizontalLayout {
-                                spacing: 8px;
-                                Text { text: "Title:"; color: Theme.text-secondary; vertical-alignment: center; }
-                                LineEdit { width: 80px; text <=> root.open-disc-title; placeholder-text: "auto"; }
-                                Text { text: "Chapter:"; color: Theme.text-secondary; vertical-alignment: center; }
-                                LineEdit { width: 80px; text <=> root.open-disc-chapter; placeholder-text: "auto"; }
+                                spacing: Theme.space-2;
+                                Text { text: "Title / Chapter"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; }
+                                LineEdit { width: 96px; height: 32px; text <=> root.open-disc-title; placeholder-text: "Title"; }
+                                LineEdit { width: 96px; height: 32px; text <=> root.open-disc-chapter; placeholder-text: "Chapter"; }
+                                Rectangle { horizontal-stretch: 1; }
                             }
                         }
                     }
                     Tab {
                         title: "Network";
                         VerticalLayout {
-                            padding: 10px;
-                            spacing: 8px;
-                            Text { text: "Enter a network URL (HTTP, HTTPS, RTSP, RTP, UDP, HLS, MMS, RTMP):"; color: Theme.text-secondary; font-size: 12px; }
-                            LineEdit { text <=> root.open-net-url; placeholder-text: "https://example.com/stream.m3u8"; }
+                            alignment: start;
+                            padding: Theme.space-3;
+                            spacing: Theme.space-2;
+                            Text { text: "Network URL (HTTP, HTTPS, RTSP, RTP, UDP, HLS, MMS, RTMP)"; color: Theme.text-secondary; font-size: Theme.font-md; }
+                            LineEdit { height: 32px; text <=> root.open-net-url; placeholder-text: "https://example.com/stream.m3u8"; }
                         }
                     }
                     Tab {
                         title: "Capture";
                         VerticalLayout {
-                            padding: 10px;
-                            spacing: 8px;
-                            CheckBox { text: "Desktop capture (screen://)"; checked <=> root.open-cap-desktop; }
+                            alignment: start;
+                            padding: Theme.space-3;
+                            spacing: Theme.space-2;
+                            RpCheckBox { text: "Desktop capture (screen://)"; checked <=> root.open-cap-desktop; }
                             HorizontalLayout {
-                                spacing: 8px;
-                                Text { text: "FPS:"; color: Theme.text-secondary; vertical-alignment: center; }
-                                SpinBox { value <=> root.open-cap-fps; minimum: 1; maximum: 120; }
+                                spacing: Theme.space-2;
+                                Text { text: "Frame rate (FPS)"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; }
+                                SpinBox { min-width: 116px; height: 32px; value <=> root.open-cap-fps; minimum: 1; maximum: 120; }
+                                Rectangle { horizontal-stretch: 1; }
                             }
                             if !root.open-cap-desktop: VerticalLayout {
-                                spacing: 6px;
-                                LineEdit { text <=> root.open-cap-vdev; placeholder-text: "DirectShow video device name"; }
-                                LineEdit { text <=> root.open-cap-adev; placeholder-text: "DirectShow audio device name"; }
-                                LineEdit { text <=> root.open-cap-size; placeholder-text: "Video size (e.g. 1280x720)"; }
+                                spacing: Theme.space-2;
+                                LineEdit { height: 32px; text <=> root.open-cap-vdev; placeholder-text: "DirectShow video device name"; }
+                                LineEdit { height: 32px; text <=> root.open-cap-adev; placeholder-text: "DirectShow audio device name"; }
+                                LineEdit { height: 32px; text <=> root.open-cap-size; placeholder-text: "Video size (e.g. 1280x720)"; }
                             }
                         }
                     }
                 }
+
+                Rectangle { height: 1px; background: Theme.border; }
+
                 HorizontalLayout {
-                    spacing: 8px;
-                    Text { text: "Cache(ms):"; color: Theme.text-secondary; font-size: 11px; vertical-alignment: center; }
-                    SpinBox { width: 90px; value <=> root.open-caching-ms; minimum: 0; maximum: 60000; }
-                    Text { text: "Start(s):"; color: Theme.text-secondary; font-size: 11px; vertical-alignment: center; }
-                    LineEdit { width: 64px; text <=> root.open-start-s; }
-                    Text { text: "Stop(s):"; color: Theme.text-secondary; font-size: 11px; vertical-alignment: center; }
-                    LineEdit { width: 64px; text <=> root.open-stop-s; }
+                    spacing: Theme.space-3;
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        Text { text: "Cache (ms)"; color: Theme.text-secondary; font-size: Theme.font-sm; vertical-alignment: center; }
+                        SpinBox { min-width: 120px; height: 30px; value <=> root.open-caching-ms; minimum: 0; maximum: 60000; }
+                    }
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        Text { text: "Start (s)"; color: Theme.text-secondary; font-size: Theme.font-sm; vertical-alignment: center; }
+                        LineEdit { width: 72px; height: 30px; text <=> root.open-start-s; }
+                    }
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        Text { text: "Stop (s)"; color: Theme.text-secondary; font-size: Theme.font-sm; vertical-alignment: center; }
+                        LineEdit { width: 72px; height: 30px; text <=> root.open-stop-s; }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
                 }
-                LineEdit { text <=> root.open-extra-opts; placeholder-text: "Extra options (e.g. :no-audio :avcodec-hw=none)"; }
+
+                LineEdit { height: 30px; text <=> root.open-extra-opts; placeholder-text: "Extra options (e.g. :no-audio :avcodec-hw=none)"; }
+
                 HorizontalLayout {
                     alignment: end;
-                    spacing: 8px;
+                    spacing: Theme.space-2;
                     RpButton { label: "Enqueue"; clicked => { root.open-submit(tabs.current-index, true); } }
-                    RpButton { label: "Play"; primary: true; clicked => { root.open-submit(tabs.current-index, false); } }
+                    RpButton { label: "Play"; primary: true; h-pad: Theme.space-4; clicked => { root.open-submit(tabs.current-index, false); } }
                 }
             }
 
+            // --- OPEN URL ---
             if active-dialog == "open_url": VerticalLayout {
-                padding: 16px;
-                spacing: 12px;
-                Text { text: "Open Location from Clipboard (Ctrl+V)"; color: Theme.text-primary; font-size: 15px; font-weight: 600; }
-                LineEdit { text <=> root.open-net-url; placeholder-text: "Paste URL or local path..."; }
+                alignment: start;
+                padding: Theme.space-4;
+                spacing: Theme.space-3;
+                RpSectionHeader { title: "Open Location from Clipboard"; subtitle: "Paste a stream URL or local path (Ctrl+V)."; }
+                LineEdit { height: 32px; text <=> root.open-net-url; placeholder-text: "Paste URL or local path..."; }
                 HorizontalLayout {
                     alignment: end;
-                    spacing: 8px;
+                    spacing: Theme.space-2;
                     RpButton { label: "Enqueue"; clicked => { root.open-url-submit(true); } }
-                    RpButton { label: "Play"; primary: true; clicked => { root.open-url-submit(false); } }
+                    RpButton { label: "Play"; primary: true; h-pad: Theme.space-4; clicked => { root.open-url-submit(false); } }
                 }
             }
 
+            // --- GO TO TIME ---
             if active-dialog == "goto_time": VerticalLayout {
-                padding: 16px;
-                spacing: 12px;
-                Text { text: "Go to Time (Ctrl+T)"; color: Theme.text-primary; font-size: 15px; font-weight: 600; }
+                alignment: start;
+                padding: Theme.space-4;
+                spacing: Theme.space-3;
+                RpSectionHeader { title: "Go to Time"; subtitle: "Jump directly to a timestamp (Ctrl+T)."; }
                 HorizontalLayout {
-                    spacing: 8px;
-                    Text { text: "H:"; color: Theme.text-secondary; vertical-alignment: center; }
-                    SpinBox { value <=> root.goto-h; minimum: 0; maximum: 99; }
-                    Text { text: "M:"; color: Theme.text-secondary; vertical-alignment: center; }
-                    SpinBox { value <=> root.goto-m; minimum: 0; maximum: 59; }
-                    Text { text: "S:"; color: Theme.text-secondary; vertical-alignment: center; }
-                    SpinBox { value <=> root.goto-s; minimum: 0; maximum: 59; }
+                    spacing: Theme.space-3;
+                    HorizontalLayout { spacing: Theme.space-1; Text { text: "Hours"; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } SpinBox { min-width: 112px; height: 32px; value <=> root.goto-h; minimum: 0; maximum: 99; } }
+                    HorizontalLayout { spacing: Theme.space-1; Text { text: "Minutes"; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } SpinBox { min-width: 112px; height: 32px; value <=> root.goto-m; minimum: 0; maximum: 59; } }
+                    HorizontalLayout { spacing: Theme.space-1; Text { text: "Seconds"; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } SpinBox { min-width: 112px; height: 32px; value <=> root.goto-s; minimum: 0; maximum: 59; } }
                 }
                 HorizontalLayout {
                     alignment: end;
-                    spacing: 8px;
+                    spacing: Theme.space-2;
                     RpButton { label: "Reset"; clicked => { root.goto-h = 0; root.goto-m = 0; root.goto-s = 0; } }
-                    RpButton { label: "Go"; primary: true; clicked => { root.goto-apply(); } }
+                    RpButton { label: "Go"; primary: true; h-pad: Theme.space-4; clicked => { root.goto-apply(); } }
                 }
             }
 
+            // --- BOOKMARKS ---
             if active-dialog == "bookmarks": VerticalLayout {
-                padding: 12px;
-                spacing: 8px;
-                Text { text: "Bookmarks (Ctrl+B)"; color: Theme.text-primary; font-size: 15px; font-weight: 600; }
+                padding: Theme.space-3;
+                spacing: Theme.space-2;
+                RpSectionHeader { title: "Bookmarks"; subtitle: "Save and jump to positions inside the current media (Ctrl+B)."; }
                 HorizontalLayout {
-                    spacing: 6px;
-                    LineEdit { text <=> root.bm-new-name; placeholder-text: "Bookmark name (optional)"; }
-                    RpButton { label: "Create at current time"; primary: true; clicked => { root.bm-create(); } }
-                    RpButton { label: "Clear All"; clicked => { root.bm-clear(); } }
+                    spacing: Theme.space-2;
+                    LineEdit { height: 30px; horizontal-stretch: 1; text <=> root.bm-new-name; placeholder-text: "Bookmark name (optional)"; }
+                    VerticalLayout { alignment: center; RpButton { label: "Create"; primary: true; clicked => { root.bm-create(); } } }
+                    VerticalLayout { alignment: center; RpButton { label: "Clear All"; danger: true; clicked => { root.bm-clear(); } } }
                 }
                 ScrollView {
                     vertical-stretch: 1;
                     VerticalLayout {
-                        spacing: 4px;
+                        spacing: Theme.space-1;
+                        alignment: start;
                         for bm[idx] in root.bookmarks: Rectangle {
-                            height: 30px;
+                            height: 34px;
                             background: Theme.bg-elevated;
-                            border-radius: 4px;
+                            border-radius: Theme.radius-sm;
                             HorizontalLayout {
-                                padding-left: 8px; padding-right: 6px; spacing: 8px;
-                                Text { text: bm.name; color: Theme.text-primary; horizontal-stretch: 1; vertical-alignment: center; }
-                                Text { text: bm.time-text; color: Theme.accent; vertical-alignment: center; }
-                                Text { text: bm.bytes-text; color: Theme.text-muted; vertical-alignment: center; }
-                                RpButton { label: "Jump"; clicked => { root.bm-jump(idx); } }
-                                RpButton { label: "Del"; clicked => { root.bm-delete(idx); } }
+                                padding-left: Theme.space-2;
+                                padding-right: Theme.space-1;
+                                spacing: Theme.space-2;
+                                Text { text: bm.name; color: Theme.text-primary; font-size: Theme.font-md; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; }
+                                Text { text: bm.time-text; color: Theme.accent; font-size: Theme.font-sm; vertical-alignment: center; }
+                                Text { text: bm.bytes-text; color: Theme.text-muted; font-size: Theme.font-xs; vertical-alignment: center; }
+                                VerticalLayout { alignment: center; RpButton { label: "Jump"; h-pad: Theme.space-2; clicked => { root.bm-jump(idx); } } }
+                                VerticalLayout { alignment: center; RpButton { label: "Del"; danger: true; h-pad: Theme.space-2; clicked => { root.bm-delete(idx); } } }
                             }
                         }
                     }
                 }
             }
 
+            // --- EFFECTS ---
             if active-dialog == "effects": VerticalLayout {
-                padding: 10px;
-                spacing: 8px;
+                padding: Theme.space-3;
+                spacing: Theme.space-2;
                 TabWidget {
                     vertical-stretch: 1;
                     Tab {
                         title: "Audio Effects";
-                        ScrollView {
-                            VerticalLayout {
-                                padding: 8px; spacing: 8px;
-                                HorizontalLayout {
-                                    spacing: 8px;
-                                    CheckBox { text: "Equalizer"; checked <=> root.fx-eq-enabled; toggled => { root.fx-eq-changed(); } }
-                                    CheckBox { text: "2-Pass (reload)"; checked <=> root.fx-eq-2pass; }
-                                    ComboBox {
-                                        model: root.fx-eq-preset-names;
-                                        current-index <=> root.fx-eq-preset;
-                                        selected => { root.fx-eq-preset-selected(self.current-index); }
+                        VerticalLayout {
+                            padding: Theme.space-2;
+                            spacing: Theme.space-2;
+                            ScrollView {
+                                vertical-stretch: 1;
+                                VerticalLayout {
+                                    alignment: start;
+                                    spacing: 3px;
+                                    HorizontalLayout {
+                                        spacing: Theme.space-3;
+                                        VerticalLayout { alignment: center; RpCheckBox { text: "Equalizer"; checked <=> root.fx-eq-enabled; toggled => { root.fx-eq-changed(); } } }
+                                        VerticalLayout { alignment: center; RpCheckBox { text: "2-Pass (reload)"; checked <=> root.fx-eq-2pass; } }
+                                        ComboBox {
+                                            horizontal-stretch: 1;
+                                            height: 28px;
+                                            model: root.fx-eq-preset-names;
+                                            current-index <=> root.fx-eq-preset;
+                                            selected => { root.fx-eq-preset-selected(self.current-index); }
+                                        }
+                                    }
+                                    HorizontalLayout {
+                                        spacing: Theme.space-2;
+                                        Text { text: "Preamp"; width: 72px; color: Theme.text-secondary; font-size: Theme.font-sm; vertical-alignment: center; }
+                                        RpProgressSlider { slider-height: 16px; horizontal-stretch: 1; minimum: -20; maximum: 20; value <=> root.fx-eq-preamp; changed => { root.fx-eq-changed(); } dragged => { root.fx-eq-changed(); } }
+                                        Text { text: Math.round(root.fx-eq-preamp) + " dB"; width: 46px; color: Theme.text-muted; font-size: Theme.font-sm; horizontal-alignment: right; vertical-alignment: center; }
+                                    }
+                                    for band[bi] in root.fx-eq-bands: HorizontalLayout {
+                                        spacing: Theme.space-2;
+                                        Text { text: band.freq-label; width: 72px; color: Theme.text-secondary; font-size: Theme.font-sm; vertical-alignment: center; }
+                                        RpProgressSlider { slider-height: 16px; horizontal-stretch: 1; minimum: -20; maximum: 20; value: band.value; changed(v) => { root.fx-eq-band-changed(bi, v); } dragged(v) => { root.fx-eq-band-changed(bi, v); } }
+                                        Text { text: Math.round(band.value) + " dB"; width: 46px; color: Theme.text-muted; font-size: Theme.font-sm; horizontal-alignment: right; vertical-alignment: center; }
+                                    }
+                                    Rectangle { height: 1px; background: Theme.border; }
+                                    Text { text: "Additional audio filters (reloads at current timestamp):"; color: Theme.text-secondary; font-size: Theme.font-sm; }
+                                    HorizontalLayout {
+                                        spacing: Theme.space-3;
+                                        RpCheckBox { text: "Compressor"; checked <=> root.fx-comp-en; }
+                                        RpCheckBox { text: "Spatializer"; checked <=> root.fx-spat-en; }
+                                        RpCheckBox { text: "Stereo Widener"; checked <=> root.fx-widen-en; }
+                                        RpCheckBox { text: "Normalizer"; checked <=> root.fx-norm-en; }
+                                        RpCheckBox { text: "Pitch Shift"; checked <=> root.fx-pitch-en; }
                                     }
                                 }
-                                HorizontalLayout {
-                                    spacing: 6px;
-                                    Text { text: "Preamp: " + Math.round(root.fx-eq-preamp) + " dB"; width: 100px; color: Theme.text-secondary; font-size: 11px; vertical-alignment: center; }
-                                    Slider { minimum: -20; maximum: 20; value <=> root.fx-eq-preamp; changed => { root.fx-eq-changed(); } }
-                                }
-                                for band[bi] in root.fx-eq-bands: HorizontalLayout {
-                                    spacing: 6px;
-                                    Text { text: band.freq-label; width: 65px; color: Theme.text-secondary; font-size: 11px; vertical-alignment: center; }
-                                    Slider { minimum: -20; maximum: 20; value: band.value; changed(v) => { root.fx-eq-band-changed(bi, v); } }
-                                }
-                                Rectangle { height: 1px; background: Theme.border; }
-                                Text { text: "Additional Audio Filters (applied via seamless reload at timestamp):"; color: Theme.text-secondary; font-size: 11px; }
-                                HorizontalLayout {
-                                    spacing: 12px;
-                                    CheckBox { text: "Compressor"; checked <=> root.fx-comp-en; }
-                                    CheckBox { text: "Spatializer"; checked <=> root.fx-spat-en; }
-                                    CheckBox { text: "Stereo Widener"; checked <=> root.fx-widen-en; }
-                                    CheckBox { text: "Normalizer"; checked <=> root.fx-norm-en; }
-                                    CheckBox { text: "Pitch"; checked <=> root.fx-pitch-en; }
-                                }
-                                RpButton { label: "Apply Audio Filters (Reload at Current Position)"; primary: true; clicked => { root.fx-apply-reload(); } }
+                            }
+                            HorizontalLayout {
+                                alignment: end;
+                                RpButton { label: "Apply Audio Filters"; primary: true; clicked => { root.fx-apply-reload(); } }
                             }
                         }
                     }
                     Tab {
                         title: "Video Effects";
-                        ScrollView {
-                            VerticalLayout {
-                                padding: 8px; spacing: 6px;
-                                CheckBox { text: "Image Adjust (live)"; checked <=> root.fx-adjust-en; toggled => { root.fx-adjust-changed(); } }
-                                HorizontalLayout { Text { text: "Brightness"; width: 85px; color: Theme.text-secondary; font-size: 11px; } Slider { minimum: 0; maximum: 2; value <=> root.fx-brightness; changed => { root.fx-adjust-changed(); } } }
-                                HorizontalLayout { Text { text: "Contrast"; width: 85px; color: Theme.text-secondary; font-size: 11px; } Slider { minimum: 0; maximum: 2; value <=> root.fx-contrast; changed => { root.fx-adjust-changed(); } } }
-                                HorizontalLayout { Text { text: "Hue"; width: 85px; color: Theme.text-secondary; font-size: 11px; } Slider { minimum: 0; maximum: 360; value <=> root.fx-hue; changed => { root.fx-adjust-changed(); } } }
-                                HorizontalLayout { Text { text: "Saturation"; width: 85px; color: Theme.text-secondary; font-size: 11px; } Slider { minimum: 0; maximum: 3; value <=> root.fx-saturation; changed => { root.fx-adjust-changed(); } } }
-                                HorizontalLayout { Text { text: "Gamma"; width: 85px; color: Theme.text-secondary; font-size: 11px; } Slider { minimum: 0.01; maximum: 10; value <=> root.fx-gamma; changed => { root.fx-adjust-changed(); } } }
-                                Rectangle { height: 1px; background: Theme.border; }
-                                HorizontalLayout {
+                        VerticalLayout {
+                            padding: Theme.space-2;
+                            spacing: Theme.space-2;
+                            ScrollView {
+                                vertical-stretch: 1;
+                                VerticalLayout {
+                                    alignment: start;
                                     spacing: 6px;
-                                    CheckBox { text: "Marquee"; checked <=> root.fx-marquee-en; toggled => { root.fx-overlay-changed(); } }
-                                    LineEdit { text <=> root.fx-marquee-text; placeholder-text: "Overlay text..."; }
-                                    RpButton { label: "Update"; clicked => { root.fx-overlay-changed(); } }
+                                    RpCheckBox { text: "Image Adjust (live)"; checked <=> root.fx-adjust-en; toggled => { root.fx-adjust-changed(); } }
+                                    HorizontalLayout { spacing: Theme.space-2; Text { text: "Brightness"; width: 80px; color: Theme.text-secondary; font-size: Theme.font-sm; vertical-alignment: center; } RpProgressSlider { horizontal-stretch: 1; minimum: 0; maximum: 2; value <=> root.fx-brightness; changed => { root.fx-adjust-changed(); } dragged => { root.fx-adjust-changed(); } } }
+                                    HorizontalLayout { spacing: Theme.space-2; Text { text: "Contrast"; width: 80px; color: Theme.text-secondary; font-size: Theme.font-sm; vertical-alignment: center; } RpProgressSlider { horizontal-stretch: 1; minimum: 0; maximum: 2; value <=> root.fx-contrast; changed => { root.fx-adjust-changed(); } dragged => { root.fx-adjust-changed(); } } }
+                                    HorizontalLayout { spacing: Theme.space-2; Text { text: "Hue"; width: 80px; color: Theme.text-secondary; font-size: Theme.font-sm; vertical-alignment: center; } RpProgressSlider { horizontal-stretch: 1; minimum: 0; maximum: 360; value <=> root.fx-hue; changed => { root.fx-adjust-changed(); } dragged => { root.fx-adjust-changed(); } } }
+                                    HorizontalLayout { spacing: Theme.space-2; Text { text: "Saturation"; width: 80px; color: Theme.text-secondary; font-size: Theme.font-sm; vertical-alignment: center; } RpProgressSlider { horizontal-stretch: 1; minimum: 0; maximum: 3; value <=> root.fx-saturation; changed => { root.fx-adjust-changed(); } dragged => { root.fx-adjust-changed(); } } }
+                                    HorizontalLayout { spacing: Theme.space-2; Text { text: "Gamma"; width: 80px; color: Theme.text-secondary; font-size: Theme.font-sm; vertical-alignment: center; } RpProgressSlider { horizontal-stretch: 1; minimum: 0.01; maximum: 10; value <=> root.fx-gamma; changed => { root.fx-adjust-changed(); } dragged => { root.fx-adjust-changed(); } } }
+                                    Rectangle { height: 1px; background: Theme.border; }
+                                    HorizontalLayout {
+                                        spacing: Theme.space-2;
+                                        VerticalLayout { alignment: center; RpCheckBox { text: "Marquee"; width: 84px; checked <=> root.fx-marquee-en; toggled => { root.fx-overlay-changed(); } } }
+                                        LineEdit { height: 30px; horizontal-stretch: 1; text <=> root.fx-marquee-text; placeholder-text: "Overlay text..."; }
+                                        VerticalLayout { alignment: center; RpButton { label: "Update"; clicked => { root.fx-overlay-changed(); } } }
+                                    }
+                                    HorizontalLayout {
+                                        spacing: Theme.space-2;
+                                        VerticalLayout { alignment: center; RpCheckBox { text: "Logo"; width: 84px; checked <=> root.fx-logo-en; toggled => { root.fx-overlay-changed(); } } }
+                                        LineEdit { height: 30px; horizontal-stretch: 1; text <=> root.fx-logo-file; placeholder-text: "Logo image path..."; }
+                                        VerticalLayout { alignment: center; RpButton { label: "Browse"; clicked => { root.fx-browse-logo(); } } }
+                                    }
+                                    Rectangle { height: 1px; background: Theme.border; }
+                                    Text { text: "Video filters (reloads at current timestamp):"; color: Theme.text-secondary; font-size: Theme.font-sm; }
+                                    HorizontalLayout {
+                                        spacing: Theme.space-4;
+                                        VerticalLayout {
+                                            horizontal-stretch: 1;
+                                            spacing: 2px;
+                                            for vf[vi] in root.fx-video-filters: Rectangle {
+                                                height: Math.mod(vi, 2) == 0 ? 24px : 0px;
+                                                visible: Math.mod(vi, 2) == 0;
+                                                if Math.mod(vi, 2) == 0: RpCheckBox {
+                                                    text: vf.label;
+                                                    checked: vf.enabled;
+                                                    toggled => { root.fx-video-filter-toggled(vf.key, self.checked); }
+                                                }
+                                            }
+                                        }
+                                        VerticalLayout {
+                                            horizontal-stretch: 1;
+                                            spacing: 2px;
+                                            for vf[vi] in root.fx-video-filters: Rectangle {
+                                                height: Math.mod(vi, 2) == 1 ? 24px : 0px;
+                                                visible: Math.mod(vi, 2) == 1;
+                                                if Math.mod(vi, 2) == 1: RpCheckBox {
+                                                    text: vf.label;
+                                                    checked: vf.enabled;
+                                                    toggled => { root.fx-video-filter-toggled(vf.key, self.checked); }
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
-                                HorizontalLayout {
-                                    spacing: 6px;
-                                    CheckBox { text: "Logo"; checked <=> root.fx-logo-en; toggled => { root.fx-overlay-changed(); } }
-                                    LineEdit { text <=> root.fx-logo-file; placeholder-text: "Logo image path..."; }
-                                    RpButton { label: "Browse"; clicked => { root.fx-browse-logo(); } }
-                                }
-                                Rectangle { height: 1px; background: Theme.border; }
-                                Text { text: "Video Filters (F-071 — applied via reload at current timestamp):"; color: Theme.text-secondary; font-size: 11px; }
-                                for vf in root.fx-video-filters: CheckBox {
-                                    text: vf.label;
-                                    checked: vf.enabled;
-                                    toggled => { root.fx-video-filter-toggled(vf.key, self.checked); }
-                                }
-                                RpButton { label: "Apply Video Filters (Reload at Current Position)"; primary: true; clicked => { root.fx-apply-reload(); } }
+                            }
+                            HorizontalLayout {
+                                alignment: end;
+                                RpButton { label: "Apply Video Filters"; primary: true; clicked => { root.fx-apply-reload(); } }
                             }
                         }
                     }
                     Tab {
                         title: "Sync & Sub";
                         VerticalLayout {
-                            padding: 10px; spacing: 8px;
+                            alignment: start;
+                            padding: Theme.space-3;
+                            spacing: Theme.space-2;
                             HorizontalLayout {
-                                spacing: 8px;
-                                Text { text: "Audio delay (ms):"; width: 150px; color: Theme.text-secondary; vertical-alignment: center; }
-                                SpinBox { value <=> root.fx-audio-delay-ms; minimum: -10000; maximum: 10000; edited(v) => { root.fx-audio-delay-apply(v); } }
+                                spacing: Theme.space-2;
+                                Text { text: "Audio delay (ms)"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; }
+                                SpinBox { min-width: 130px; height: 32px; value <=> root.fx-audio-delay-ms; minimum: -10000; maximum: 10000; edited(v) => { root.fx-audio-delay-apply(v); } }
+                                Rectangle { horizontal-stretch: 1; }
                             }
                             HorizontalLayout {
-                                spacing: 8px;
-                                Text { text: "Subtitle delay (ms):"; width: 150px; color: Theme.text-secondary; vertical-alignment: center; }
-                                SpinBox { value <=> root.fx-sub-delay-ms; minimum: -10000; maximum: 10000; edited(v) => { root.fx-sub-delay-apply(v); } }
+                                spacing: Theme.space-2;
+                                Text { text: "Subtitle delay (ms)"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; }
+                                SpinBox { min-width: 130px; height: 32px; value <=> root.fx-sub-delay-ms; minimum: -10000; maximum: 10000; edited(v) => { root.fx-sub-delay-apply(v); } }
+                                Rectangle { horizontal-stretch: 1; }
                             }
                             HorizontalLayout {
-                                spacing: 6px;
+                                spacing: Theme.space-2;
                                 RpButton { label: "Mark Audio (Shift+H)"; clicked => { root.fx-sync-action("mark_audio"); } }
                                 RpButton { label: "Mark Sub (Shift+J)"; clicked => { root.fx-sync-action("mark_sub"); } }
                                 RpButton { label: "Apply (Shift+K)"; clicked => { root.fx-sync-action("apply"); } }
                                 RpButton { label: "Reset"; clicked => { root.fx-sync-action("reset"); } }
                             }
-                            Text { text: root.fx-sync-status; color: Theme.accent; font-size: 11px; }
+                            if root.fx-sync-status != "": Text { text: root.fx-sync-status; color: Theme.accent; font-size: Theme.font-sm; }
                             Rectangle { height: 1px; background: Theme.border; }
                             HorizontalLayout {
-                                spacing: 8px;
-                                Text { text: "Subtitle Scale (%):"; width: 150px; color: Theme.text-secondary; vertical-alignment: center; }
-                                SpinBox { value <=> root.fx-sub-scale; minimum: 10; maximum: 500; }
-                                Text { text: "Margin (px):"; color: Theme.text-secondary; vertical-alignment: center; }
-                                SpinBox { value <=> root.fx-sub-margin; minimum: -200; maximum: 500; }
+                                spacing: Theme.space-2;
+                                Text { text: "Subtitle scale (%)"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; }
+                                SpinBox { min-width: 116px; height: 32px; value <=> root.fx-sub-scale; minimum: 10; maximum: 500; }
+                                Text { text: "Margin (px)"; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; }
+                                SpinBox { min-width: 116px; height: 32px; value <=> root.fx-sub-margin; minimum: -200; maximum: 500; }
+                                Rectangle { horizontal-stretch: 1; }
                             }
                             HorizontalLayout {
-                                spacing: 8px;
-                                Text { text: "Audio Visual:"; width: 150px; color: Theme.text-secondary; vertical-alignment: center; }
-                                LineEdit { text <=> root.fx-audio-visual; placeholder-text: "none | goom | visual | glspectrum"; }
+                                spacing: Theme.space-2;
+                                Text { text: "Audio visual"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; }
+                                LineEdit { height: 32px; horizontal-stretch: 1; text <=> root.fx-audio-visual; placeholder-text: "none | goom | visual | glspectrum"; }
                             }
-                            RpButton { label: "Apply Sub Scale / Visual (Reload at Position)"; primary: true; clicked => { root.fx-apply-reload(); } }
+                            HorizontalLayout {
+                                alignment: end;
+                                RpButton { label: "Apply Sub Scale / Visual"; primary: true; clicked => { root.fx-apply-reload(); } }
+                            }
                         }
                     }
                 }
             }
 
+            // --- MEDIA INFO ---
             if active-dialog == "mediainfo": VerticalLayout {
-                padding: 10px; spacing: 8px;
+                padding: Theme.space-3;
+                spacing: Theme.space-2;
                 TabWidget {
                     vertical-stretch: 1;
                     Tab {
                         title: "Metadata";
                         VerticalLayout {
-                            padding: 8px; spacing: 6px;
-                            HorizontalLayout { Text { text: "Title:"; width: 80px; color: Theme.text-secondary; } LineEdit { text <=> root.info-title; } }
-                            HorizontalLayout { Text { text: "Artist:"; width: 80px; color: Theme.text-secondary; } LineEdit { text <=> root.info-artist; } }
-                            HorizontalLayout { Text { text: "Album:"; width: 80px; color: Theme.text-secondary; } LineEdit { text <=> root.info-album; } }
-                            HorizontalLayout { Text { text: "Genre:"; width: 80px; color: Theme.text-secondary; } LineEdit { text <=> root.info-genre; } }
-                            HorizontalLayout { Text { text: "Date:"; width: 80px; color: Theme.text-secondary; } LineEdit { text <=> root.info-date; } }
-                            HorizontalLayout { Text { text: "Comment:"; width: 80px; color: Theme.text-secondary; } LineEdit { text <=> root.info-comment; } }
-                            Text { text: "Location: " + root.info-location; color: Theme.text-muted; font-size: 11px; overflow: elide; }
+                            alignment: start;
+                            padding: Theme.space-3;
+                            spacing: Theme.space-2;
+                            HorizontalLayout { spacing: Theme.space-2; Text { text: "Title"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 32px; text <=> root.info-title; } }
+                            HorizontalLayout { spacing: Theme.space-2; Text { text: "Artist"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 32px; text <=> root.info-artist; } }
+                            HorizontalLayout { spacing: Theme.space-2; Text { text: "Album"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 32px; text <=> root.info-album; } }
+                            HorizontalLayout { spacing: Theme.space-2; Text { text: "Genre"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 32px; text <=> root.info-genre; } }
+                            HorizontalLayout { spacing: Theme.space-2; Text { text: "Date"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 32px; text <=> root.info-date; } }
+                            HorizontalLayout { spacing: Theme.space-2; Text { text: "Comment"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 32px; text <=> root.info-comment; } }
+                            Rectangle { height: Theme.space-1; }
+                            Text { text: "Location: " + root.info-location; color: Theme.text-muted; font-size: Theme.font-sm; overflow: elide; }
                             HorizontalLayout {
-                                spacing: 8px; alignment: end;
+                                spacing: Theme.space-2;
+                                alignment: end;
                                 RpButton { label: "Fingerprint (Chromaprint)"; clicked => { root.info-fingerprint(); } }
                                 RpButton { label: "Save Metadata"; primary: true; clicked => { root.info-save-meta(); } }
                             }
-                            Text { text: root.info-fp-status; color: Theme.accent; font-size: 11px; wrap: word-wrap; }
+                            if root.info-fp-status != "": Text { text: root.info-fp-status; color: Theme.accent; font-size: Theme.font-sm; wrap: word-wrap; }
                         }
                     }
                     Tab {
                         title: "Codec";
                         ScrollView {
                             VerticalLayout {
-                                padding: 8px; spacing: 4px;
+                                alignment: start;
+                                padding: Theme.space-2;
+                                spacing: Theme.space-1;
                                 for c in root.info-codecs: Rectangle {
-                                    background: Theme.bg-elevated; border-radius: 4px; min-height: 44px;
+                                    background: Theme.bg-elevated;
+                                    border-radius: Theme.radius-sm;
+                                    min-height: 44px;
                                     VerticalLayout {
-                                        padding: 6px;
-                                        Text { text: c.col1; color: Theme.text-primary; font-size: 12px; font-weight: 600; }
-                                        Text { text: c.col2 + "  |  " + c.col3; color: Theme.text-secondary; font-size: 11px; }
+                                        padding: Theme.space-2;
+                                        Text { text: c.col1; color: Theme.text-primary; font-size: Theme.font-md; font-weight: 600; }
+                                        Text { text: c.col2 + "  •  " + c.col3; color: Theme.text-secondary; font-size: Theme.font-sm; }
                                     }
                                 }
                             }
@@ -590,34 +689,48 @@ export component DialogWindow inherits Window {
                     Tab {
                         title: "Statistics";
                         VerticalLayout {
-                            padding: 10px; spacing: 8px;
-                            Text { text: root.info-stats-text; color: Theme.text-primary; font-size: 12px; wrap: word-wrap; vertical-stretch: 1; }
-                            RpButton { label: "Refresh Stats"; clicked => { root.info-refresh-stats(); } }
+                            padding: Theme.space-3;
+                            spacing: Theme.space-2;
+                            Text { text: root.info-stats-text; color: Theme.text-primary; font-size: Theme.font-md; wrap: word-wrap; vertical-stretch: 1; }
+                            HorizontalLayout { alignment: end; RpButton { label: "Refresh Stats"; clicked => { root.info-refresh-stats(); } } }
                         }
                     }
                 }
             }
 
+            // --- MESSAGES / MODULES ---
             if active-dialog == "messages": VerticalLayout {
-                padding: 10px; spacing: 8px;
+                padding: Theme.space-3;
+                spacing: Theme.space-2;
                 TabWidget {
                     vertical-stretch: 1;
                     Tab {
-                        title: "Messages (Plain Text)";
+                        title: "Messages";
                         VerticalLayout {
-                            padding: 6px; spacing: 6px;
+                            padding: Theme.space-2;
+                            spacing: Theme.space-2;
                             HorizontalLayout {
-                                spacing: 6px;
-                                LineEdit { text <=> root.msg-filter; placeholder-text: "Filter logs..."; edited(t) => { root.msg-filter-changed(t); } }
-                                Text { text: "Level:"; color: Theme.text-secondary; vertical-alignment: center; font-size: 11px; }
-                                SpinBox { width: 65px; value <=> root.msg-verbosity; minimum: 0; maximum: 3; }
-                                RpButton { label: "Copy"; clicked => { root.msg-copy(); } }
-                                RpButton { label: "Save..."; clicked => { root.msg-save(); } }
-                                RpButton { label: "Clear"; clicked => { root.msg-clear(); } }
+                                spacing: Theme.space-2;
+                                LineEdit { height: 30px; horizontal-stretch: 1; text <=> root.msg-filter; placeholder-text: "Filter logs..."; edited(t) => { root.msg-filter-changed(t); } }
+                                Text { text: "Level"; color: Theme.text-secondary; vertical-alignment: center; font-size: Theme.font-sm; }
+                                SpinBox { min-width: 112px; height: 30px; value <=> root.msg-verbosity; minimum: 0; maximum: 3; }
+                                VerticalLayout { alignment: center; RpButton { label: "Copy"; h-pad: Theme.space-2; clicked => { root.msg-copy(); } } }
+                                VerticalLayout { alignment: center; RpButton { label: "Save..."; h-pad: Theme.space-2; clicked => { root.msg-save(); } } }
+                                VerticalLayout { alignment: center; RpButton { label: "Clear"; h-pad: Theme.space-2; clicked => { root.msg-clear(); } } }
                             }
-                            ScrollView {
+                            Rectangle {
                                 vertical-stretch: 1;
-                                Text { text: root.msg-log-text; color: Theme.text-primary; font-size: 11px; wrap: word-wrap; }
+                                background: Theme.bg-elevated;
+                                border-radius: Theme.radius-sm;
+                                border-width: 1px;
+                                border-color: Theme.border;
+                                ScrollView {
+                                    VerticalLayout {
+                                        padding: Theme.space-2;
+                                        alignment: start;
+                                        Text { text: root.msg-log-text; color: Theme.text-primary; font-size: Theme.font-sm; wrap: word-wrap; }
+                                    }
+                                }
                             }
                         }
                     }
@@ -625,14 +738,20 @@ export component DialogWindow inherits Window {
                         title: "Modules / Plugins";
                         ScrollView {
                             VerticalLayout {
-                                padding: 6px; spacing: 3px;
+                                alignment: start;
+                                padding: Theme.space-2;
+                                spacing: 3px;
                                 for m in root.modules-rows: Rectangle {
-                                    background: Theme.bg-elevated; min-height: 28px; border-radius: 3px;
+                                    background: Theme.bg-elevated;
+                                    min-height: 28px;
+                                    border-radius: Theme.radius-xs;
                                     HorizontalLayout {
-                                        padding: 5px; spacing: 8px;
-                                        Text { text: m.col1; width: 120px; color: Theme.accent; font-size: 11px; }
-                                        Text { text: m.col2; width: 180px; color: Theme.text-primary; font-size: 11px; overflow: elide; }
-                                        Text { text: m.col3; color: Theme.text-secondary; font-size: 11px; horizontal-stretch: 1; overflow: elide; }
+                                        padding-left: Theme.space-2;
+                                        padding-right: Theme.space-2;
+                                        spacing: Theme.space-2;
+                                        Text { text: m.col1; width: 112px; color: Theme.accent; font-size: Theme.font-sm; vertical-alignment: center; }
+                                        Text { text: m.col2; width: 170px; color: Theme.text-primary; font-size: Theme.font-sm; vertical-alignment: center; overflow: elide; }
+                                        Text { text: m.col3; color: Theme.text-secondary; font-size: Theme.font-sm; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; }
                                     }
                                 }
                             }
@@ -641,154 +760,250 @@ export component DialogWindow inherits Window {
                 }
             }
 
+            // --- CONVERT / SAVE ---
             if active-dialog == "convert": VerticalLayout {
-                padding: 12px; spacing: 8px;
-                Text { text: "Convert / Save (Ctrl+R)"; color: Theme.text-primary; font-size: 15px; font-weight: 600; }
-                HorizontalLayout { spacing: 6px; LineEdit { text <=> root.conv-src; placeholder-text: "Source file or URL..."; } RpButton { label: "Browse..."; clicked => { root.conv-browse-src(); } } }
+                alignment: start;
+                padding: Theme.space-4;
+                spacing: Theme.space-3;
+                RpSectionHeader { title: "Convert / Save"; subtitle: "Transcode or remux media to a local file (Ctrl+R)."; }
                 HorizontalLayout {
-                    spacing: 8px;
-                    Text { text: "Profile:"; color: Theme.text-secondary; vertical-alignment: center; }
-                    ComboBox { model: root.profile-names; current-index <=> root.conv-profile-idx; }
+                    spacing: Theme.space-2;
+                    Text { text: "Source"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; }
+                    LineEdit { height: 32px; horizontal-stretch: 1; text <=> root.conv-src; placeholder-text: "Source file or URL..."; }
+                    VerticalLayout { alignment: center; RpButton { label: "Browse..."; clicked => { root.conv-browse-src(); } } }
                 }
-                HorizontalLayout { spacing: 6px; LineEdit { text <=> root.conv-dst; placeholder-text: "Destination output file..."; } RpButton { label: "Save As..."; clicked => { root.conv-browse-dst(); } } }
                 HorizontalLayout {
-                    spacing: 12px;
-                    CheckBox { text: "Display output"; checked <=> root.conv-display; }
-                    CheckBox { text: "Deinterlace"; checked <=> root.conv-deinterlace; }
-                    CheckBox { text: "Dump raw input"; checked <=> root.conv-dump-raw; }
+                    spacing: Theme.space-2;
+                    Text { text: "Profile"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; }
+                    ComboBox { height: 32px; horizontal-stretch: 1; model: root.profile-names; current-index <=> root.conv-profile-idx; }
                 }
-                HorizontalLayout { alignment: end; RpButton { label: "Start Convert"; primary: true; clicked => { root.conv-start(); } } }
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    Text { text: "Destination"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; }
+                    LineEdit { height: 32px; horizontal-stretch: 1; text <=> root.conv-dst; placeholder-text: "Destination output file..."; }
+                    VerticalLayout { alignment: center; RpButton { label: "Save As..."; clicked => { root.conv-browse-dst(); } } }
+                }
+                HorizontalLayout {
+                    spacing: Theme.space-4;
+                    RpCheckBox { text: "Display output"; checked <=> root.conv-display; }
+                    RpCheckBox { text: "Deinterlace"; checked <=> root.conv-deinterlace; }
+                    RpCheckBox { text: "Dump raw input"; checked <=> root.conv-dump-raw; }
+                }
+                HorizontalLayout {
+                    alignment: end;
+                    RpButton { label: "Start Convert"; primary: true; h-pad: Theme.space-4; clicked => { root.conv-start(); } }
+                }
             }
 
+            // --- STREAM WIZARD ---
             if active-dialog == "stream": VerticalLayout {
-                padding: 12px; spacing: 8px;
-                Text { text: "Stream Wizard (Ctrl+S)"; color: Theme.text-primary; font-size: 15px; font-weight: 600; }
-                LineEdit { text <=> root.stream-src; placeholder-text: "Source file or URL..."; }
+                alignment: start;
+                padding: Theme.space-4;
+                spacing: Theme.space-3;
+                RpSectionHeader { title: "Stream Wizard"; subtitle: "Broadcast media over HTTP, RTSP, UDP, RTP, MMSH, or RIST (Ctrl+S)."; }
                 HorizontalLayout {
-                    spacing: 8px;
-                    ComboBox { model: ["HTTP", "RTSP", "UDP", "RTP/TS", "MMSH", "RIST", "File"]; current-index <=> root.stream-proto; }
-                    LineEdit { text <=> root.stream-host; placeholder-text: "Host / path"; }
-                    SpinBox { width: 90px; value <=> root.stream-port; minimum: 1; maximum: 65535; }
-                    LineEdit { width: 100px; text <=> root.stream-path; placeholder-text: "/live"; }
+                    spacing: Theme.space-2;
+                    Text { text: "Source"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; }
+                    LineEdit { height: 32px; horizontal-stretch: 1; text <=> root.stream-src; placeholder-text: "Source file or URL..."; }
                 }
                 HorizontalLayout {
-                    spacing: 12px;
-                    ComboBox { model: root.profile-names; current-index <=> root.conv-profile-idx; }
-                    CheckBox { text: "Display locally"; checked <=> root.stream-display; }
-                    CheckBox { text: "Stream all ES"; checked <=> root.stream-all; }
+                    spacing: Theme.space-2;
+                    ComboBox { width: 112px; height: 32px; model: ["HTTP", "RTSP", "UDP", "RTP/TS", "MMSH", "RIST", "File"]; current-index <=> root.stream-proto; }
+                    LineEdit { height: 32px; horizontal-stretch: 1; text <=> root.stream-host; placeholder-text: "Host / path"; }
+                    SpinBox { min-width: 120px; height: 32px; value <=> root.stream-port; minimum: 1; maximum: 65535; }
+                    LineEdit { width: 112px; height: 32px; text <=> root.stream-path; placeholder-text: "/live"; }
                 }
-                Text { text: root.stream-preview; color: Theme.text-muted; font-size: 11px; wrap: word-wrap; }
-                HorizontalLayout { alignment: end; RpButton { label: "Start Stream"; primary: true; clicked => { root.stream-start(); } } }
+                HorizontalLayout {
+                    spacing: Theme.space-3;
+                    ComboBox { height: 32px; horizontal-stretch: 1; model: root.profile-names; current-index <=> root.conv-profile-idx; }
+                    VerticalLayout { alignment: center; RpCheckBox { text: "Display locally"; checked <=> root.stream-display; } }
+                    VerticalLayout { alignment: center; RpCheckBox { text: "Stream all ES"; checked <=> root.stream-all; } }
+                }
+                if root.stream-preview != "": Text { text: root.stream-preview; color: Theme.text-muted; font-size: Theme.font-sm; wrap: word-wrap; }
+                HorizontalLayout {
+                    alignment: end;
+                    RpButton { label: "Start Stream"; primary: true; h-pad: Theme.space-4; clicked => { root.stream-start(); } }
+                }
             }
 
+            // --- PROFILE EDITOR ---
             if active-dialog == "profile_editor": VerticalLayout {
-                padding: 12px; spacing: 8px;
-                Text { text: "Profile Editor"; color: Theme.text-primary; font-size: 15px; font-weight: 600; }
-                HorizontalLayout { Text { text: "Name:"; width: 90px; color: Theme.text-secondary; } LineEdit { text <=> root.prof-name; } }
-                HorizontalLayout { Text { text: "Mux:"; width: 90px; color: Theme.text-secondary; } LineEdit { text <=> root.prof-mux; } }
-                HorizontalLayout { Text { text: "Video codec:"; width: 90px; color: Theme.text-secondary; } LineEdit { text <=> root.prof-vcodec; } Text { text: "kbps:"; color: Theme.text-secondary; } SpinBox { width: 100px; value <=> root.prof-vb; minimum: 0; maximum: 50000; } }
-                HorizontalLayout { Text { text: "Audio codec:"; width: 90px; color: Theme.text-secondary; } LineEdit { text <=> root.prof-acodec; } Text { text: "kbps:"; color: Theme.text-secondary; } SpinBox { width: 100px; value <=> root.prof-ab; minimum: 0; maximum: 2000; } }
+                alignment: start;
+                padding: Theme.space-4;
+                spacing: Theme.space-2;
+                RpSectionHeader { title: "Profile Editor"; subtitle: "Create or customize transcoding profiles."; }
+                HorizontalLayout { spacing: Theme.space-2; Text { text: "Name"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 32px; text <=> root.prof-name; } }
+                HorizontalLayout { spacing: Theme.space-2; Text { text: "Muxer"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 32px; text <=> root.prof-mux; } }
+                HorizontalLayout { spacing: Theme.space-2; Text { text: "Video codec"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 32px; text <=> root.prof-vcodec; } Text { text: "kbps"; color: Theme.text-secondary; font-size: Theme.font-sm; vertical-alignment: center; } SpinBox { min-width: 120px; height: 32px; value <=> root.prof-vb; minimum: 0; maximum: 50000; } }
+                HorizontalLayout { spacing: Theme.space-2; Text { text: "Audio codec"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 32px; text <=> root.prof-acodec; } Text { text: "kbps"; color: Theme.text-secondary; font-size: Theme.font-sm; vertical-alignment: center; } SpinBox { min-width: 120px; height: 32px; value <=> root.prof-ab; minimum: 0; maximum: 2000; } }
+                Rectangle { height: Theme.space-1; }
                 HorizontalLayout {
-                    alignment: end; spacing: 8px;
-                    RpButton { label: "Delete Selected"; clicked => { root.prof-delete(); } }
+                    alignment: end;
+                    spacing: Theme.space-2;
+                    RpButton { label: "Delete Selected"; danger: true; clicked => { root.prof-delete(); } }
                     RpButton { label: "Save Profile"; primary: true; clicked => { root.prof-save(); } }
                 }
             }
 
+            // --- VLM ---
             if active-dialog == "vlm": VerticalLayout {
-                padding: 12px; spacing: 8px;
-                Text { text: "VLM Configurator (Ctrl+Shift+W)"; color: Theme.text-primary; font-size: 15px; font-weight: 600; }
-                HorizontalLayout { Text { text: "Name:"; width: 70px; color: Theme.text-secondary; } LineEdit { text <=> root.vlm-name; } CheckBox { text: "VoD"; checked <=> root.vlm-vod; } CheckBox { text: "Loop"; checked <=> root.vlm-loop; } }
-                LineEdit { text <=> root.vlm-input; placeholder-text: "Input MRL..."; }
-                LineEdit { text <=> root.vlm-output; placeholder-text: "Output sout (e.g. #std{access=http,mux=ts,dst=:8081})"; }
+                padding: Theme.space-4;
+                spacing: Theme.space-2;
+                RpSectionHeader { title: "VLM Configurator"; subtitle: "Manage broadcast & VoD streams (Ctrl+Shift+W)."; }
                 HorizontalLayout {
-                    spacing: 6px;
+                    spacing: Theme.space-3;
+                    Text { text: "Name"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; }
+                    LineEdit { height: 32px; horizontal-stretch: 1; text <=> root.vlm-name; }
+                    VerticalLayout { alignment: center; RpCheckBox { text: "VoD"; checked <=> root.vlm-vod; } }
+                    VerticalLayout { alignment: center; RpCheckBox { text: "Loop"; checked <=> root.vlm-loop; } }
+                }
+                HorizontalLayout { spacing: Theme.space-2; Text { text: "Input MRL"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 32px; horizontal-stretch: 1; text <=> root.vlm-input; placeholder-text: "Input file or stream URL..."; } }
+                HorizontalLayout { spacing: Theme.space-2; Text { text: "Output sout"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 32px; horizontal-stretch: 1; text <=> root.vlm-output; placeholder-text: "#std{access=http,mux=ts,dst=:8081}"; } }
+                HorizontalLayout {
+                    spacing: Theme.space-2;
                     RpButton { label: "Add"; primary: true; clicked => { root.vlm-action("add"); } }
                     RpButton { label: "Play"; clicked => { root.vlm-action("play"); } }
                     RpButton { label: "Pause"; clicked => { root.vlm-action("pause"); } }
                     RpButton { label: "Stop"; clicked => { root.vlm-action("stop"); } }
                     RpButton { label: "Show"; clicked => { root.vlm-action("show"); } }
-                    RpButton { label: "Delete"; clicked => { root.vlm-action("del"); } }
+                    RpButton { label: "Delete"; danger: true; clicked => { root.vlm-action("del"); } }
                 }
-                ScrollView { vertical-stretch: 1; Text { text: root.vlm-status; color: Theme.text-primary; font-size: 11px; wrap: word-wrap; } }
-            }
-
-            if active-dialog == "podcasts": VerticalLayout {
-                padding: 12px; spacing: 8px;
-                Text { text: "Podcast Configuration (applied via --podcast-urls)"; color: Theme.text-primary; font-size: 15px; font-weight: 600; }
-                HorizontalLayout {
-                    spacing: 6px;
-                    LineEdit { text <=> root.pod-new-url; placeholder-text: "https://example.com/feed.xml"; }
-                    RpButton { label: "Add"; primary: true; clicked => { root.pod-add(); } }
-                }
-                ScrollView {
+                Rectangle {
                     vertical-stretch: 1;
-                    VerticalLayout {
-                        spacing: 4px;
-                        for u[ui] in root.pod-urls: HorizontalLayout {
-                            spacing: 6px;
-                            Text { text: u; color: Theme.text-primary; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; }
-                            RpButton { label: "Remove"; clicked => { root.pod-remove(ui); } }
+                    background: Theme.bg-elevated;
+                    border-radius: Theme.radius-sm;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    ScrollView {
+                        VerticalLayout {
+                            padding: Theme.space-2;
+                            alignment: start;
+                            Text { text: root.vlm-status; color: Theme.text-primary; font-size: Theme.font-sm; wrap: word-wrap; }
                         }
                     }
                 }
             }
 
+            // --- PODCASTS ---
+            if active-dialog == "podcasts": VerticalLayout {
+                padding: Theme.space-4;
+                spacing: Theme.space-2;
+                RpSectionHeader { title: "Podcast Configuration"; subtitle: "Manage podcast RSS feeds (--podcast-urls)."; }
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    LineEdit { height: 32px; horizontal-stretch: 1; text <=> root.pod-new-url; placeholder-text: "https://example.com/feed.xml"; }
+                    VerticalLayout { alignment: center; RpButton { label: "Add"; primary: true; clicked => { root.pod-add(); } } }
+                }
+                ScrollView {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        alignment: start;
+                        spacing: Theme.space-1;
+                        for u[ui] in root.pod-urls: HorizontalLayout {
+                            spacing: Theme.space-2;
+                            Text { text: u; color: Theme.text-primary; font-size: Theme.font-md; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; }
+                            RpButton { label: "Remove"; danger: true; clicked => { root.pod-remove(ui); } }
+                        }
+                    }
+                }
+            }
+
+            // --- TOOLBARS EDITOR ---
             if active-dialog == "toolbar_editor": VerticalLayout {
-                padding: 12px; spacing: 8px;
-                Text { text: "Toolbars Editor"; color: Theme.text-primary; font-size: 15px; font-weight: 600; }
+                padding: Theme.space-4;
+                spacing: Theme.space-3;
+                RpSectionHeader { title: "Toolbars Editor"; subtitle: "Choose which buttons appear on the main and fullscreen bars."; }
                 HorizontalLayout {
-                    spacing: 16px; vertical-stretch: 1;
+                    spacing: Theme.space-5;
+                    vertical-stretch: 1;
                     VerticalLayout {
-                        spacing: 4px;
-                        Text { text: "Main Toolbar Buttons"; color: Theme.accent; font-size: 12px; font-weight: 600; }
-                        for b in root.tb-main-items: CheckBox { text: b.label; checked: b.enabled; toggled => { root.tb-toggle("main", b.key, self.checked); } }
+                        alignment: start;
+                        horizontal-stretch: 1;
+                        spacing: Theme.space-1;
+                        Text { text: "Main Toolbar"; color: Theme.accent; font-size: Theme.font-md; font-weight: 600; }
+                        Rectangle { height: Theme.space-1; }
+                        for b in root.tb-main-items: RpCheckBox { text: b.label; checked: b.enabled; toggled => { root.tb-toggle("main", b.key, self.checked); } }
                     }
                     VerticalLayout {
-                        spacing: 4px;
-                        Text { text: "Fullscreen Controller Buttons"; color: Theme.accent; font-size: 12px; font-weight: 600; }
-                        for b in root.tb-fsc-items: CheckBox { text: b.label; checked: b.enabled; toggled => { root.tb-toggle("fsc", b.key, self.checked); } }
+                        alignment: start;
+                        horizontal-stretch: 1;
+                        spacing: Theme.space-1;
+                        Text { text: "Fullscreen Controller"; color: Theme.accent; font-size: Theme.font-md; font-weight: 600; }
+                        Rectangle { height: Theme.space-1; }
+                        for b in root.tb-fsc-items: RpCheckBox { text: b.label; checked: b.enabled; toggled => { root.tb-toggle("fsc", b.key, self.checked); } }
                     }
                 }
-                RpButton { label: "Reset Defaults"; clicked => { root.tb-reset(); } }
+                HorizontalLayout { alignment: end; RpButton { label: "Reset Defaults"; clicked => { root.tb-reset(); } } }
             }
 
+            // --- PROGRAM SID ---
             if active-dialog == "program_sid": VerticalLayout {
-                padding: 16px; spacing: 12px;
-                Text { text: "MPEG-TS Program (Service ID)"; color: Theme.text-primary; font-size: 15px; font-weight: 600; }
+                alignment: start;
+                padding: Theme.space-4;
+                spacing: Theme.space-3;
+                RpSectionHeader { title: "MPEG-TS Program (Service ID)"; subtitle: "Select a transport stream service ID to decode."; }
                 HorizontalLayout {
-                    spacing: 8px;
-                    Text { text: "SID:"; color: Theme.text-secondary; vertical-alignment: center; }
-                    SpinBox { value <=> root.prog-sid-value; minimum: 0; maximum: 65535; }
-                    RpButton { label: "Apply (Reload)"; primary: true; clicked => { root.prog-sid-apply(); } }
+                    spacing: Theme.space-2;
+                    Text { text: "Service ID (SID)"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; }
+                    SpinBox { min-width: 130px; height: 32px; value <=> root.prog-sid-value; minimum: 0; maximum: 65535; }
+                    VerticalLayout { alignment: center; RpButton { label: "Apply"; primary: true; clicked => { root.prog-sid-apply(); } } }
+                    Rectangle { horizontal-stretch: 1; }
                 }
             }
 
+            // --- PREFERENCES ---
             if active-dialog == "prefs": VerticalLayout {
-                padding: 8px; spacing: 8px;
+                padding: Theme.space-2;
+                spacing: Theme.space-2;
                 TabWidget {
                     vertical-stretch: 1;
                     Tab {
                         title: "Interface";
                         ScrollView {
                             VerticalLayout {
-                                padding: 8px; spacing: 6px;
-                                HorizontalLayout { spacing: 12px; CheckBox { text: "Dark theme"; checked <=> root.pref-dark; } Text { text: "Language:"; color: Theme.text-secondary; vertical-alignment: center; } ComboBox { model: root.pref-lang-names; current-index <=> root.pref-lang-idx; } }
-                                CheckBox { text: "Auto-resize window to video size"; checked <=> root.pref-auto-resize; }
-                                CheckBox { text: "Show fullscreen controller"; checked <=> root.pref-show-fsc; }
-                                CheckBox { text: "System tray icon"; checked <=> root.pref-systray; }
-                                CheckBox { text: "Close to tray"; checked <=> root.pref-close-to-tray; }
-                                CheckBox { text: "Pause playback when minimized"; checked <=> root.pref-pause-min; }
-                                CheckBox { text: "Allow only one instance"; checked <=> root.pref-one-instance; }
-                                CheckBox { text: "Enqueue files in one-instance mode"; checked <=> root.pref-playlist-enqueue; }
-                                CheckBox { text: "Save recently played items"; checked <=> root.pref-recent-enabled; }
-                                LineEdit { text <=> root.pref-recent-filter; placeholder-text: "Recent filter regex (optional)"; }
-                                HorizontalLayout { Text { text: "Continue playback:"; color: Theme.text-secondary; vertical-alignment: center; } ComboBox { model: ["Never", "Ask", "Always"]; current-index <=> root.pref-continue-mode; } }
-                                HorizontalLayout { Text { text: "Max volume (%):"; color: Theme.text-secondary; vertical-alignment: center; } SpinBox { value <=> root.pref-max-vol; minimum: 60; maximum: 300; } CheckBox { text: "Remember volume"; checked <=> root.pref-remember-vol; } }
-                                CheckBox { text: "Allow metadata network access"; checked <=> root.pref-meta-net; }
+                                alignment: start;
+                                padding: Theme.space-3;
+                                spacing: Theme.space-2;
                                 HorizontalLayout {
-                                    spacing: 8px;
-                                    RpButton { label: "Register File Associations (HKCU RustPlay.*)"; clicked => { root.pref-register-assoc(); } }
+                                    spacing: Theme.space-3;
+                                    VerticalLayout { alignment: center; RpCheckBox { text: "Dark theme"; checked <=> root.pref-dark; } }
+                                    Rectangle { width: Theme.space-2; }
+                                    Text { text: "Language"; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; }
+                                    ComboBox { height: 30px; horizontal-stretch: 1; model: root.pref-lang-names; current-index <=> root.pref-lang-idx; }
+                                }
+                                HorizontalLayout {
+                                    spacing: Theme.space-4;
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        spacing: 4px;
+                                        RpCheckBox { text: "Auto-resize window to video"; checked <=> root.pref-auto-resize; }
+                                        RpCheckBox { text: "Show fullscreen controller"; checked <=> root.pref-show-fsc; }
+                                        RpCheckBox { text: "System tray icon"; checked <=> root.pref-systray; }
+                                        RpCheckBox { text: "Close to tray"; checked <=> root.pref-close-to-tray; }
+                                    }
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        spacing: 4px;
+                                        RpCheckBox { text: "Pause when minimized"; checked <=> root.pref-pause-min; }
+                                        RpCheckBox { text: "Allow only one instance"; checked <=> root.pref-one-instance; }
+                                        RpCheckBox { text: "Enqueue in one-instance mode"; checked <=> root.pref-playlist-enqueue; }
+                                        RpCheckBox { text: "Save recently played items"; checked <=> root.pref-recent-enabled; }
+                                    }
+                                }
+                                HorizontalLayout { spacing: Theme.space-2; Text { text: "Recent filter"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 30px; horizontal-stretch: 1; text <=> root.pref-recent-filter; placeholder-text: "Optional regex filter..."; } }
+                                HorizontalLayout { spacing: Theme.space-2; Text { text: "Continue playback"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } ComboBox { height: 30px; horizontal-stretch: 1; model: ["Never", "Ask", "Always"]; current-index <=> root.pref-continue-mode; } }
+                                HorizontalLayout {
+                                    spacing: Theme.space-2;
+                                    Text { text: "Max volume (%)"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; }
+                                    SpinBox { min-width: 118px; height: 30px; value <=> root.pref-max-vol; minimum: 60; maximum: 300; }
+                                    VerticalLayout { alignment: center; RpCheckBox { text: "Remember volume"; checked <=> root.pref-remember-vol; } }
+                                    Rectangle { horizontal-stretch: 1; }
+                                }
+                                RpCheckBox { text: "Allow metadata network access"; checked <=> root.pref-meta-net; }
+                                Rectangle { height: 1px; background: Theme.border; }
+                                HorizontalLayout {
+                                    spacing: Theme.space-2;
+                                    RpButton { label: "Register File Associations"; clicked => { root.pref-register-assoc(); } }
                                     RpButton { label: "Open Windows Default Apps"; clicked => { root.pref-open-default-apps(); } }
                                 }
                             }
@@ -798,16 +1013,17 @@ export component DialogWindow inherits Window {
                         title: "Audio";
                         ScrollView {
                             VerticalLayout {
-                                padding: 8px; spacing: 6px;
-                                HorizontalLayout { Text { text: "Output module:"; width: 130px; color: Theme.text-secondary; } LineEdit { text <=> root.pref-aout; placeholder-text: "auto (wasapi / directsound / mmdevice)"; } }
-                                CheckBox { text: "Use S/PDIF when available"; checked <=> root.pref-spdif; }
-                                CheckBox { text: "Enable time-stretching audio"; checked <=> root.pref-time-stretch; }
-                                HorizontalLayout { Text { text: "Preferred language:"; width: 130px; color: Theme.text-secondary; } LineEdit { text <=> root.pref-audio-lang; } }
+                                alignment: start;
+                                padding: Theme.space-3;
+                                spacing: Theme.space-2;
+                                HorizontalLayout { spacing: Theme.space-2; Text { text: "Output module"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 30px; horizontal-stretch: 1; text <=> root.pref-aout; placeholder-text: "auto (wasapi / directsound / mmdevice)"; } }
+                                HorizontalLayout { spacing: Theme.space-4; RpCheckBox { text: "Use S/PDIF when available"; checked <=> root.pref-spdif; } RpCheckBox { text: "Enable time-stretching audio"; checked <=> root.pref-time-stretch; } }
+                                HorizontalLayout { spacing: Theme.space-2; Text { text: "Preferred lang"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 30px; horizontal-stretch: 1; text <=> root.pref-audio-lang; } }
                                 Rectangle { height: 1px; background: Theme.border; }
-                                CheckBox { text: "Enable Last.fm scrobbler (audioscrobbler)"; checked <=> root.pref-lastfm-en; }
-                                LineEdit { text <=> root.pref-lastfm-user; placeholder-text: "Last.fm username"; }
-                                LineEdit { text <=> root.pref-lastfm-pass; input-type: password; placeholder-text: "Last.fm password (never logged)"; }
-                                LineEdit { text <=> root.pref-acoustid-key; input-type: password; placeholder-text: "AcoustID API key for Fingerprint lookup (optional)"; }
+                                RpCheckBox { text: "Enable Last.fm scrobbler (audioscrobbler)"; checked <=> root.pref-lastfm-en; }
+                                HorizontalLayout { spacing: Theme.space-2; Text { text: "Last.fm user"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 30px; horizontal-stretch: 1; text <=> root.pref-lastfm-user; } }
+                                HorizontalLayout { spacing: Theme.space-2; Text { text: "Last.fm pass"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 30px; horizontal-stretch: 1; text <=> root.pref-lastfm-pass; input-type: password; placeholder-text: "Never logged"; } }
+                                HorizontalLayout { spacing: Theme.space-2; Text { text: "AcoustID key"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 30px; horizontal-stretch: 1; text <=> root.pref-acoustid-key; input-type: password; placeholder-text: "Optional API key"; } }
                             }
                         }
                     }
@@ -815,11 +1031,13 @@ export component DialogWindow inherits Window {
                         title: "Video";
                         ScrollView {
                             VerticalLayout {
-                                padding: 8px; spacing: 6px;
-                                HorizontalLayout { Text { text: "Output module:"; width: 130px; color: Theme.text-secondary; } LineEdit { text <=> root.pref-vout; placeholder-text: "auto (direct3d11 / direct3d9 / gl)"; } }
-                                CheckBox { text: "Start in fullscreen"; checked <=> root.pref-start-fs; }
-                                HorizontalLayout { Text { text: "Snapshot dir:"; width: 130px; color: Theme.text-secondary; } LineEdit { text <=> root.pref-snap-dir; } RpButton { label: "Browse"; clicked => { root.pref-browse-snap(); } } }
-                                HorizontalLayout { Text { text: "Prefix / Format:"; width: 130px; color: Theme.text-secondary; } LineEdit { text <=> root.pref-snap-prefix; } LineEdit { width: 80px; text <=> root.pref-snap-fmt; } }
+                                alignment: start;
+                                padding: Theme.space-3;
+                                spacing: Theme.space-2;
+                                HorizontalLayout { spacing: Theme.space-2; Text { text: "Output module"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 30px; horizontal-stretch: 1; text <=> root.pref-vout; placeholder-text: "auto (direct3d11 / direct3d9 / gl)"; } }
+                                RpCheckBox { text: "Start in fullscreen"; checked <=> root.pref-start-fs; }
+                                HorizontalLayout { spacing: Theme.space-2; Text { text: "Snapshot dir"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 30px; horizontal-stretch: 1; text <=> root.pref-snap-dir; } VerticalLayout { alignment: center; RpButton { label: "Browse"; clicked => { root.pref-browse-snap(); } } } }
+                                HorizontalLayout { spacing: Theme.space-2; Text { text: "Prefix / Format"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 30px; horizontal-stretch: 1; text <=> root.pref-snap-prefix; } LineEdit { width: 80px; height: 30px; text <=> root.pref-snap-fmt; } }
                             }
                         }
                     }
@@ -827,12 +1045,13 @@ export component DialogWindow inherits Window {
                         title: "Subtitles";
                         ScrollView {
                             VerticalLayout {
-                                padding: 8px; spacing: 6px;
-                                CheckBox { text: "Enable OSD"; checked <=> root.pref-osd; }
-                                CheckBox { text: "Enable subtitles (SPU)"; checked <=> root.pref-spu; }
-                                HorizontalLayout { Text { text: "Preferred lang:"; width: 130px; color: Theme.text-secondary; } LineEdit { text <=> root.pref-sub-lang; } }
-                                HorizontalLayout { Text { text: "Encoding:"; width: 130px; color: Theme.text-secondary; } LineEdit { text <=> root.pref-sub-enc; placeholder-text: "UTF-8 (default)"; } }
-                                HorizontalLayout { Text { text: "Font / Size:"; width: 130px; color: Theme.text-secondary; } LineEdit { text <=> root.pref-sub-font; } SpinBox { width: 80px; value <=> root.pref-sub-size; minimum: 0; maximum: 200; } }
+                                alignment: start;
+                                padding: Theme.space-3;
+                                spacing: Theme.space-2;
+                                HorizontalLayout { spacing: Theme.space-4; RpCheckBox { text: "Enable OSD"; checked <=> root.pref-osd; } RpCheckBox { text: "Enable subtitles (SPU)"; checked <=> root.pref-spu; } }
+                                HorizontalLayout { spacing: Theme.space-2; Text { text: "Preferred lang"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 30px; horizontal-stretch: 1; text <=> root.pref-sub-lang; } }
+                                HorizontalLayout { spacing: Theme.space-2; Text { text: "Encoding"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 30px; horizontal-stretch: 1; text <=> root.pref-sub-enc; placeholder-text: "UTF-8 (default)"; } }
+                                HorizontalLayout { spacing: Theme.space-2; Text { text: "Font / Size"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 30px; horizontal-stretch: 1; text <=> root.pref-sub-font; } SpinBox { min-width: 112px; height: 30px; value <=> root.pref-sub-size; minimum: 0; maximum: 200; } }
                             }
                         }
                     }
@@ -840,33 +1059,37 @@ export component DialogWindow inherits Window {
                         title: "Input/Codecs";
                         ScrollView {
                             VerticalLayout {
-                                padding: 8px; spacing: 6px;
-                                HorizontalLayout { Text { text: "Default DVD:"; width: 130px; color: Theme.text-secondary; } LineEdit { text <=> root.pref-dvd-dev; } }
-                                HorizontalLayout { Text { text: "Record folder:"; width: 130px; color: Theme.text-secondary; } LineEdit { text <=> root.pref-record-dir; } RpButton { label: "Browse"; clicked => { root.pref-browse-record(); } } }
-                                HorizontalLayout { Text { text: "HTTP Proxy:"; width: 130px; color: Theme.text-secondary; } LineEdit { text <=> root.pref-proxy; } }
-                                CheckBox { text: "Use RTP over RTSP (TCP)"; checked <=> root.pref-rtsp-tcp; }
-                                HorizontalLayout { Text { text: "HW decoding:"; width: 130px; color: Theme.text-secondary; } LineEdit { text <=> root.pref-hw; placeholder-text: "any / d3d11va / dxva2 / none"; } }
-                                HorizontalLayout { Text { text: "File cache (ms):"; width: 130px; color: Theme.text-secondary; } SpinBox { value <=> root.pref-file-cache; minimum: 0; maximum: 60000; } Text { text: "Net cache:"; color: Theme.text-secondary; } SpinBox { value <=> root.pref-net-cache; minimum: 0; maximum: 60000; } }
+                                alignment: start;
+                                padding: Theme.space-3;
+                                spacing: Theme.space-2;
+                                HorizontalLayout { spacing: Theme.space-2; Text { text: "Default DVD"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 30px; horizontal-stretch: 1; text <=> root.pref-dvd-dev; } }
+                                HorizontalLayout { spacing: Theme.space-2; Text { text: "Record folder"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 30px; horizontal-stretch: 1; text <=> root.pref-record-dir; } VerticalLayout { alignment: center; RpButton { label: "Browse"; clicked => { root.pref-browse-record(); } } } }
+                                HorizontalLayout { spacing: Theme.space-2; Text { text: "HTTP Proxy"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 30px; horizontal-stretch: 1; text <=> root.pref-proxy; } }
+                                RpCheckBox { text: "Use RTP over RTSP (TCP)"; checked <=> root.pref-rtsp-tcp; }
+                                HorizontalLayout { spacing: Theme.space-2; Text { text: "HW decoding"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 30px; horizontal-stretch: 1; text <=> root.pref-hw; placeholder-text: "any / d3d11va / dxva2 / none"; } }
+                                HorizontalLayout { spacing: Theme.space-2; Text { text: "File cache (ms)"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } SpinBox { min-width: 120px; height: 30px; value <=> root.pref-file-cache; minimum: 0; maximum: 60000; } Text { text: "Net (ms)"; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } SpinBox { min-width: 120px; height: 30px; value <=> root.pref-net-cache; minimum: 0; maximum: 60000; } Rectangle { horizontal-stretch: 1; } }
                             }
                         }
                     }
                     Tab {
                         title: "Hotkeys";
                         VerticalLayout {
-                            padding: 6px; spacing: 6px;
+                            padding: Theme.space-2;
+                            spacing: Theme.space-2;
                             HorizontalLayout {
-                                spacing: 8px;
-                                LineEdit { text <=> root.pref-hk-search; placeholder-text: "Search hotkeys..."; }
-                                CheckBox { text: "Disable media volume keys"; checked <=> root.pref-disable-vol-keys; }
+                                spacing: Theme.space-2;
+                                LineEdit { height: 30px; horizontal-stretch: 1; text <=> root.pref-hk-search; placeholder-text: "Search hotkeys..."; }
+                                VerticalLayout { alignment: center; RpCheckBox { text: "Disable media volume keys"; checked <=> root.pref-disable-vol-keys; } }
                             }
                             ScrollView {
                                 vertical-stretch: 1;
                                 VerticalLayout {
+                                    alignment: start;
                                     spacing: 3px;
                                     for hk in root.pref-hotkeys: HorizontalLayout {
-                                        spacing: 6px;
-                                        Text { text: hk.description; color: Theme.text-primary; font-size: 11px; horizontal-stretch: 1; vertical-alignment: center; }
-                                        LineEdit { width: 170px; text: hk.binding; edited(v) => { root.pref-hotkey-set(hk.action, v); } }
+                                        spacing: Theme.space-2;
+                                        Text { text: hk.description; color: Theme.text-primary; font-size: Theme.font-sm; horizontal-stretch: 1; vertical-alignment: center; }
+                                        LineEdit { width: 170px; height: 28px; text: hk.binding; edited(v) => { root.pref-hotkey-set(hk.action, v); } }
                                     }
                                 }
                             }
@@ -875,27 +1098,32 @@ export component DialogWindow inherits Window {
                     Tab {
                         title: "All Options";
                         VerticalLayout {
-                            padding: 6px; spacing: 6px;
+                            padding: Theme.space-2;
+                            spacing: Theme.space-2;
                             HorizontalLayout {
-                                spacing: 6px;
-                                LineEdit { text <=> root.pref-opt-key; placeholder-text: "Option name (no --)"; }
-                                LineEdit { text <=> root.pref-opt-val; placeholder-text: "Value"; }
-                                RpButton { label: "Set Override"; clicked => { root.pref-opt-set(root.pref-opt-key, root.pref-opt-val); } }
+                                spacing: Theme.space-2;
+                                LineEdit { height: 30px; horizontal-stretch: 1; text <=> root.pref-opt-key; placeholder-text: "Option name (no --)"; }
+                                LineEdit { width: 140px; height: 30px; text <=> root.pref-opt-val; placeholder-text: "Value"; }
+                                VerticalLayout { alignment: center; RpButton { label: "Set Override"; clicked => { root.pref-opt-set(root.pref-opt-key, root.pref-opt-val); } } }
                             }
                             ScrollView {
                                 vertical-stretch: 1;
                                 VerticalLayout {
+                                    alignment: start;
                                     spacing: 3px;
                                     for o in root.pref-all-opts: Rectangle {
-                                        background: Theme.bg-elevated; border-radius: 3px; min-height: 36px;
+                                        background: Theme.bg-elevated;
+                                        border-radius: Theme.radius-xs;
+                                        min-height: 36px;
                                         HorizontalLayout {
-                                            padding: 4px; spacing: 6px;
+                                            padding: Theme.space-1;
+                                            spacing: Theme.space-2;
                                             VerticalLayout {
                                                 horizontal-stretch: 1;
-                                                Text { text: "[" + o.category + "] --" + o.name; color: Theme.accent; font-size: 11px; }
-                                                Text { text: o.description + " (default: " + o.default-val + ")"; color: Theme.text-muted; font-size: 10px; overflow: elide; }
+                                                Text { text: "[" + o.category + "] --" + o.name; color: Theme.accent; font-size: Theme.font-sm; }
+                                                Text { text: o.description + " (default: " + o.default-val + ")"; color: Theme.text-muted; font-size: Theme.font-xs; overflow: elide; }
                                             }
-                                            LineEdit { width: 130px; text: o.value; edited(v) => { root.pref-opt-set(o.name, v); } }
+                                            LineEdit { width: 130px; height: 28px; text: o.value; edited(v) => { root.pref-opt-set(o.name, v); } }
                                         }
                                     }
                                 }
@@ -903,55 +1131,129 @@ export component DialogWindow inherits Window {
                         }
                     }
                 }
-                HorizontalLayout {
-                    alignment: end; spacing: 8px;
-                    RpButton { label: "Reset All"; clicked => { root.pref-reset(); } }
-                    RpButton { label: "Save & Restart Engine"; primary: true; clicked => { root.pref-save(); } }
-                }
             }
 
+            // --- FIRST RUN ---
             if active-dialog == "firstrun": VerticalLayout {
-                padding: 20px; spacing: 14px;
-                Text { text: "Privacy and Network Access Policy"; color: Theme.text-primary; font-size: 17px; font-weight: 600; }
-                Text {
-                    text: "RustPlay uses libVLC 3.0.24 from VideoLAN for media playback. RustPlay never contacts VideoLAN's update servers and never sends telemetry. You may choose whether to allow network access to fetch album art and metadata for media files.";
-                    color: Theme.text-secondary; wrap: word-wrap; font-size: 13px;
-                }
-                CheckBox { text: "Allow metadata network access"; checked <=> root.firstrun-meta-net; }
-                HorizontalLayout { alignment: end; RpButton { label: "Continue"; primary: true; clicked => { root.firstrun-accept(); } } }
-            }
-
-            if active-dialog == "help": VerticalLayout {
-                padding: 16px; spacing: 10px;
-                Text { text: "RustPlay — Media Player"; color: Theme.text-primary; font-size: 18px; font-weight: 700; }
-                Text { text: root.help-version-text; color: Theme.accent; font-size: 12px; wrap: word-wrap; }
-                Text {
-                    text: "Powered by libVLC (VideoLAN, LGPL-2.1+) and Slint (GPL-3.0). RustPlay is licensed under GPL-3.0-or-later and is an independent project not affiliated with or endorsed by VideoLAN.";
-                    color: Theme.text-secondary; font-size: 12px; wrap: word-wrap;
+                alignment: start;
+                padding: Theme.space-5;
+                spacing: Theme.space-3;
+                HorizontalLayout {
+                    spacing: Theme.space-3;
+                    Image { source: @image-url("../assets/rustplay-logo.png"); width: 48px; height: 48px; image-fit: contain; }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 2px;
+                        Text { text: "Welcome to RustPlay"; color: Theme.text-primary; font-size: Theme.font-xl; font-weight: 600; }
+                        Text { text: "Privacy and Network Access Policy"; color: Theme.text-secondary; font-size: Theme.font-md; }
+                    }
                 }
                 Rectangle { height: 1px; background: Theme.border; }
                 Text {
-                    text: "Core Shortcuts: Space Play/Pause | S Stop | F / F11 Fullscreen | Esc Exit FS | M Mute | Ctrl+Up/Down Vol | B Audio Track | V Sub Track | Shift+V Sub Toggle | + / - / = Speed | [ / ] Fine Speed | Shift+L A-B Loop | E Next Frame | Shift+S Snapshot | Shift+R Record | Ctrl+L Playlist | Ctrl+P Prefs | Ctrl+O Open | Ctrl+N Network | Ctrl+D Disc | Ctrl+C Capture | Ctrl+I Media Info | Ctrl+M Messages | Ctrl+R Convert | Ctrl+S Stream | Ctrl+T Go to Time | Ctrl+B Bookmarks | Ctrl+W Clear Playlist | W Wallpaper";
-                    color: Theme.text-primary; font-size: 12px; wrap: word-wrap;
+                    text: "RustPlay uses libVLC 3.0.24 from VideoLAN for media playback. RustPlay never contacts VideoLAN's update servers and never sends telemetry. You may choose whether to allow network access to fetch album art and metadata for media files.";
+                    color: Theme.text-secondary;
+                    wrap: word-wrap;
+                    font-size: Theme.font-md;
+                }
+                RpCheckBox { text: "Allow metadata network access"; checked <=> root.firstrun-meta-net; }
+                Rectangle { height: Theme.space-1; }
+                HorizontalLayout {
+                    alignment: end;
+                    RpButton { label: "Continue"; primary: true; h-pad: Theme.space-5; clicked => { root.firstrun-accept(); } }
                 }
             }
 
+            // --- HELP / ABOUT ---
+            if active-dialog == "help": VerticalLayout {
+                padding: Theme.space-4;
+                spacing: Theme.space-3;
+                HorizontalLayout {
+                    spacing: Theme.space-3;
+                    Image { source: @image-url("../assets/rustplay-logo.png"); width: 52px; height: 52px; image-fit: contain; }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 2px;
+                        Text { text: "RustPlay"; color: Theme.text-primary; font-size: Theme.font-xl; font-weight: 700; }
+                        Text { text: root.help-version-text; color: Theme.accent; font-size: Theme.font-sm; wrap: word-wrap; }
+                    }
+                }
+                Text {
+                    text: "Powered by libVLC (VideoLAN, LGPL-2.1+), Slint (GPL-3.0), and Lucide Icons (ISC). RustPlay is licensed under GPL-3.0-or-later and is not affiliated with or endorsed by VideoLAN.";
+                    color: Theme.text-secondary;
+                    font-size: Theme.font-md;
+                    wrap: word-wrap;
+                }
+                Rectangle { height: 1px; background: Theme.border; }
+                Text { text: "Keyboard Shortcuts"; color: Theme.text-primary; font-size: Theme.font-lg; font-weight: 600; }
+                ScrollView {
+                    vertical-stretch: 1;
+                    HorizontalLayout {
+                        spacing: Theme.space-5;
+                        VerticalLayout {
+                            alignment: start;
+                            horizontal-stretch: 1;
+                            spacing: 6px;
+                            Text { text: "Space  —  Play / Pause / Replay"; color: Theme.text-primary; font-size: Theme.font-sm; }
+                            Text { text: "S  —  Stop"; color: Theme.text-primary; font-size: Theme.font-sm; }
+                            Text { text: "F / F11  —  Toggle Fullscreen"; color: Theme.text-primary; font-size: Theme.font-sm; }
+                            Text { text: "Esc  —  Exit Fullscreen"; color: Theme.text-primary; font-size: Theme.font-sm; }
+                            Text { text: "M  —  Mute / Unmute"; color: Theme.text-primary; font-size: Theme.font-sm; }
+                            Text { text: "Ctrl+Up / Down  —  Volume"; color: Theme.text-primary; font-size: Theme.font-sm; }
+                            Text { text: "+ / - / =  —  Playback Speed"; color: Theme.text-primary; font-size: Theme.font-sm; }
+                            Text { text: "[ / ]  —  Fine Speed Step"; color: Theme.text-primary; font-size: Theme.font-sm; }
+                            Text { text: "A / C  —  Aspect Ratio / Crop"; color: Theme.text-primary; font-size: Theme.font-sm; }
+                            Text { text: "Z / Shift+Z / O  —  Zoom / Auto Fit"; color: Theme.text-primary; font-size: Theme.font-sm; }
+                            Text { text: "Alt+O / Alt+Shift+O  —  Zoom In / Out"; color: Theme.text-primary; font-size: Theme.font-sm; }
+                        }
+                        VerticalLayout {
+                            alignment: start;
+                            horizontal-stretch: 1;
+                            spacing: 6px;
+                            Text { text: "Ctrl+O  —  Open File"; color: Theme.text-primary; font-size: Theme.font-sm; }
+                            Text { text: "Ctrl+N / D / C  —  Network / Disc / Capture"; color: Theme.text-primary; font-size: Theme.font-sm; }
+                            Text { text: "Ctrl+L  —  Toggle Playlist"; color: Theme.text-primary; font-size: Theme.font-sm; }
+                            Text { text: "Ctrl+P / E  —  Preferences / Effects"; color: Theme.text-primary; font-size: Theme.font-sm; }
+                            Text { text: "Ctrl+I / M  —  Media Info / Messages"; color: Theme.text-primary; font-size: Theme.font-sm; }
+                            Text { text: "Ctrl+R / S  —  Convert / Stream"; color: Theme.text-primary; font-size: Theme.font-sm; }
+                            Text { text: "Ctrl+T / B  —  Go to Time / Bookmarks"; color: Theme.text-primary; font-size: Theme.font-sm; }
+                            Text { text: "B / V / Shift+V  —  Audio / Sub Tracks"; color: Theme.text-primary; font-size: Theme.font-sm; }
+                            Text { text: "Shift+L  —  A-B Loop"; color: Theme.text-primary; font-size: Theme.font-sm; }
+                            Text { text: "E / Shift+S / Shift+R  —  Frame / Snap / Rec"; color: Theme.text-primary; font-size: Theme.font-sm; }
+                            Text { text: "W  —  Wallpaper Mode"; color: Theme.text-primary; font-size: Theme.font-sm; }
+                        }
+                    }
+                }
+            }
+
+            // --- LIBVLC INTERACTIVE DIALOG ---
             if active-dialog == "vlc_dialog": VerticalLayout {
-                padding: 18px; spacing: 12px;
-                Text { text: root.vlc-dlg-title; color: Theme.text-primary; font-size: 15px; font-weight: 600; }
-                Text { text: root.vlc-dlg-text; color: Theme.text-secondary; font-size: 12px; wrap: word-wrap; }
+                alignment: start;
+                padding: Theme.space-4;
+                spacing: Theme.space-3;
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    if root.vlc-dlg-kind == "error": VerticalLayout { alignment: center; IconAlert { width: 22px; height: 22px; tint: Theme.danger; } }
+                    if root.vlc-dlg-kind == "login": VerticalLayout { alignment: center; IconLock { width: 20px; height: 20px; tint: Theme.accent; } }
+                    if root.vlc-dlg-kind != "error" && root.vlc-dlg-kind != "login": VerticalLayout { alignment: center; IconInfo { width: 20px; height: 20px; tint: Theme.accent; } }
+                    Text { text: root.vlc-dlg-title; color: Theme.text-primary; font-size: Theme.font-lg; font-weight: 600; vertical-alignment: center; }
+                }
+                Rectangle { height: 1px; background: Theme.border; }
+                Text { text: root.vlc-dlg-text; color: Theme.text-secondary; font-size: Theme.font-md; wrap: word-wrap; }
                 if root.vlc-dlg-kind == "login": VerticalLayout {
-                    spacing: 6px;
-                    LineEdit { text <=> root.vlc-dlg-user; placeholder-text: "Username"; }
-                    LineEdit { text <=> root.vlc-dlg-pass; input-type: password; placeholder-text: "Password"; }
-                    CheckBox { text: "Remember credentials"; checked <=> root.vlc-dlg-store; }
+                    spacing: Theme.space-2;
+                    LineEdit { height: 32px; text <=> root.vlc-dlg-user; placeholder-text: "Username"; }
+                    LineEdit { height: 32px; text <=> root.vlc-dlg-pass; input-type: password; placeholder-text: "Password"; }
+                    RpCheckBox { text: "Remember credentials"; checked <=> root.vlc-dlg-store; }
                 }
                 if root.vlc-dlg-kind == "progress": Rectangle {
-                    height: 10px; border-radius: 5px; background: Theme.bg-active;
-                    Rectangle { x: 0; y: 0; height: 10px; width: parent.width * Math.clamp(root.vlc-dlg-progress, 0.0, 1.0); border-radius: 5px; background: Theme.accent; }
+                    height: 8px;
+                    border-radius: 4px;
+                    background: Theme.bg-active;
+                    Rectangle { x: 0; y: 0; height: 8px; width: parent.width * Math.clamp(root.vlc-dlg-progress, 0.0, 1.0); border-radius: 4px; background: Theme.accent; }
                 }
                 HorizontalLayout {
-                    alignment: end; spacing: 8px;
+                    alignment: end;
+                    spacing: Theme.space-2;
                     if root.vlc-dlg-cancel != "": RpButton { label: root.vlc-dlg-cancel; clicked => { root.vlc-dlg-submit(0); } }
                     if root.vlc-dlg-a2 != "": RpButton { label: root.vlc-dlg-a2; clicked => { root.vlc-dlg-submit(2); } }
                     if root.vlc-dlg-a1 != "": RpButton { label: root.vlc-dlg-a1; primary: true; clicked => { root.vlc-dlg-submit(1); } }
@@ -960,9 +1262,11 @@ export component DialogWindow inherits Window {
         }
 
         HorizontalLayout {
-            alignment: space-between;
-            Text { text: root.status-banner; color: Theme.accent; font-size: 11px; vertical-alignment: center; }
+            spacing: Theme.space-2;
+            if active-dialog == "prefs": RpButton { label: "Reset All"; danger: true; clicked => { root.pref-reset(); } }
+            Text { horizontal-stretch: 1; text: root.status-banner; color: Theme.accent; font-size: Theme.font-sm; vertical-alignment: center; overflow: elide; }
             RpButton { label: "Close"; clicked => { root.close-requested(); } }
+            if active-dialog == "prefs": RpButton { label: "Save & Restart Engine"; primary: true; clicked => { root.pref-save(); } }
         }
     }
 }

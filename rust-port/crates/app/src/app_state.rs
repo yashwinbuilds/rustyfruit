@@ -32,7 +32,7 @@ use slint::{ComponentHandle, ModelRc, Timer, TimerMode, VecModel};
 
 use crate::menus::build_menu_entries;
 use crate::{
-    DialogWindow, FullscreenController, MainWindow, MenuEntry, MenuPopup, PlaylistRow, Theme,
+    DialogWindow, FullscreenController, MainWindow, MenuEntry, MenuPopup, PlaylistRow, SpeedPopup,
 };
 
 pub const LOG_CAP: usize = 500;
@@ -51,6 +51,7 @@ pub struct AppState {
     // Lazy child Slint windows (0 RAM until opened!)
     pub fsc: Option<FullscreenController>,
     pub menu_popup: Option<MenuPopup>,
+    pub speed_popup: Option<SpeedPopup>,
     pub dialog: Option<DialogWindow>,
 
     // Event receivers
@@ -91,8 +92,14 @@ pub struct AppState {
     pub active_renderer_name: Option<String>,
     pub logs: VecDeque<LogEntry>,
     pub opened_menu: String,
+    pub speed_popup_open: bool,
     pub fsc_hide_timer: Timer,
+    pub fsc_pos_timer: Timer,
+    pub popup_pos_timer: Timer,
+    pub speed_pos_timer: Timer,
     pub resume_hide_timer: Timer,
+    pub pending_popup: Option<(f32, f32, f32, f32)>,
+    pub pending_speed_popup: Option<(f32, f32, f32, f32)>,
     pub pending_sub: Option<PathBuf>,
     pub auto_resized_for_mrl: String,
     pub event_count: u64,
@@ -106,7 +113,8 @@ pub struct AppState {
 impl AppState {
     pub fn apply_i18n_and_theme(&self, ui: &MainWindow) {
         let dark = matches!(self.settings.theme, ThemeMode::Dark);
-        ui.global::<Theme>().set_dark(dark);
+        ui.invoke_sync_palette(dark);
+        self.host.set_titlebar_dark(dark);
         let s = strings(self.settings.language);
         ui.set_lbl_media(s.menu_media.into());
         ui.set_lbl_playback(s.menu_playback.into());
@@ -122,15 +130,19 @@ impl AppState {
         ui.set_adv_controls_visible(self.settings.window.adv_controls_visible);
         ui.set_playlist_visible(self.settings.window.playlist_visible);
         if let Some(ref fsc) = self.fsc {
-            fsc.global::<Theme>().set_dark(dark);
+            fsc.invoke_sync_palette(dark);
             fsc.set_max_volume(self.settings.max_volume as f32);
             fsc.set_full_width(self.settings.window.fsc_full_width);
         }
         if let Some(ref dlg) = self.dialog {
-            dlg.global::<Theme>().set_dark(dark);
+            dlg.invoke_sync_palette(dark);
+            VideoHost::set_window_titlebar_dark(&dlg.window().window_handle(), dark);
         }
         if let Some(ref mp) = self.menu_popup {
-            mp.global::<Theme>().set_dark(dark);
+            mp.invoke_sync_palette(dark);
+        }
+        if let Some(ref sp) = self.speed_popup {
+            sp.invoke_sync_palette(dark);
         }
         self.host.set_always_on_top(self.settings.window.always_on_top);
     }
@@ -138,21 +150,22 @@ impl AppState {
     pub fn update_video_layout(&self, ui: &MainWindow) {
         let fs = self.host.is_fullscreen();
         let (cw, ch) = self.host.parent_client_size();
-        let scale = self.host.dpi_scale();
+        // Use Slint's effective window scale factor (respects SLINT_SCALE_FACTOR as well as OS DPI).
+        let scale = ui.window().scale_factor().max(0.5);
         let min_v = self.settings.window.minimal_view;
         let top_logical = if fs || min_v {
             0.0
         } else {
-            28.0 + if ui.get_resume_banner_visible() { 34.0 } else { 0.0 }
+            26.0 + if ui.get_resume_banner_visible() { 32.0 } else { 0.0 }
         };
         let bot_logical = if fs || min_v {
             0.0
         } else {
-            82.0 + if self.settings.window.adv_controls_visible { 38.0 } else { 0.0 }
-                + if self.settings.window.status_bar_visible { 24.0 } else { 0.0 }
+            74.0 + if self.settings.window.adv_controls_visible { 34.0 } else { 0.0 }
+                + if self.settings.window.status_bar_visible { 22.0 } else { 0.0 }
         };
         let right_logical = if !fs && !min_v && self.settings.window.playlist_visible {
-            296.0
+            288.0
         } else {
             0.0
         };
@@ -164,16 +177,17 @@ impl AppState {
         self.host.set_bounds(x, y, w, h, show);
 
         if let Some(ref fsc) = self.fsc {
-            let fsc_w = (720.0 * scale).round() as i32;
-            let fsc_h = (78.0 * scale).round() as i32;
+            let fsc_w = (680.0 * scale).round() as i32;
+            let fsc_h = (70.0 * scale).round() as i32;
             let margin = (24.0 * scale).round() as i32;
+            let visible = fs && self.fsc_visible && self.settings.show_fsc;
             let _ = self.host.position_overlay(
                 &fsc.window().window_handle(),
                 fsc_w,
                 fsc_h,
                 margin,
                 self.settings.window.fsc_full_width,
-                fs && self.fsc_visible && self.settings.show_fsc,
+                visible,
             );
         }
     }
@@ -340,6 +354,8 @@ impl AppState {
         self.ended = false;
         self.had_media_activity = false;
         ui.set_playback_ended(false);
+        ui.set_playback_error(false);
+        ui.set_error_detail("".into());
         ui.set_ended_title("".into());
         if let Some(ref fsc) = self.fsc {
             fsc.set_playback_ended(false);
@@ -545,6 +561,10 @@ impl AppState {
             return;
         }
         ui.set_is_fullscreen(want);
+        if want {
+            self.hide_menu(ui);
+            self.hide_speed_popup(ui);
+        }
         self.fsc_visible = want;
         if want {
             self.ensure_fsc(ui_weak, st_rc);
@@ -552,10 +572,49 @@ impl AppState {
                 let _ = fsc.show();
             }
             self.schedule_fsc_autohide(ui_weak, st_rc);
+            self.schedule_fsc_reposition(ui_weak, st_rc);
         } else {
             self.fsc_hide_timer.stop();
+            self.fsc_pos_timer.stop();
         }
         self.update_video_layout(ui);
+    }
+
+    /// winit 0.30 creates a newly shown overlay HWND asynchronously on the next event-loop turn,
+    /// so retry `position_overlay` briefly until the native HWND is realized.
+    pub fn schedule_fsc_reposition(&self, ui_weak: &slint::Weak<MainWindow>, st_rc: &Rc<std::cell::RefCell<AppState>>) {
+        let uw = ui_weak.clone();
+        let sr = Rc::clone(st_rc);
+        let tries = std::rc::Rc::new(std::cell::Cell::new(0u8));
+        self.fsc_pos_timer
+            .start(TimerMode::Repeated, Duration::from_millis(16), move || {
+                let n = tries.get() + 1;
+                tries.set(n);
+                let (Some(u), Ok(st)) = (uw.upgrade(), sr.try_borrow()) else {
+                    return;
+                };
+                if !st.host.is_fullscreen() || !st.fsc_visible || !st.settings.show_fsc || n > 20 {
+                    st.fsc_pos_timer.stop();
+                    return;
+                }
+                if let Some(ref fsc) = st.fsc {
+                    let scale = u.window().scale_factor().max(0.5);
+                    let ok = st
+                        .host
+                        .position_overlay(
+                            &fsc.window().window_handle(),
+                            (680.0 * scale).round() as i32,
+                            (70.0 * scale).round() as i32,
+                            (24.0 * scale).round() as i32,
+                            st.settings.window.fsc_full_width,
+                            true,
+                        )
+                        .is_ok();
+                    if ok {
+                        st.fsc_pos_timer.stop();
+                    }
+                }
+            });
     }
 
     pub fn ensure_fsc(&mut self, ui_weak: &slint::Weak<MainWindow>, st_rc: &Rc<std::cell::RefCell<AppState>>) {
@@ -565,8 +624,8 @@ impl AppState {
         let Ok(fsc) = FullscreenController::new() else {
             return;
         };
-        fsc.global::<Theme>()
-            .set_dark(matches!(self.settings.theme, ThemeMode::Dark));
+        let dark = matches!(self.settings.theme, ThemeMode::Dark);
+        fsc.invoke_sync_palette(dark);
         fsc.set_max_volume(self.settings.max_volume as f32);
         fsc.set_full_width(self.settings.window.fsc_full_width);
         fsc.set_is_playing(self.player.is_playing());
@@ -710,7 +769,7 @@ impl AppState {
         }
     }
 
-    pub fn effective_scale(&self) -> f32 {
+    pub fn effective_scale(&self, ui: &MainWindow) -> f32 {
         if self.current_scale > 0.01 {
             return self.current_scale;
         }
@@ -719,16 +778,16 @@ impl AppState {
             && vh > 0
         {
             let (cw, ch) = self.host.parent_client_size();
-            let s = self.host.dpi_scale();
+            let s = ui.window().scale_factor().max(0.5);
             let right_px = if self.settings.window.playlist_visible && !self.host.is_fullscreen() {
-                296.0 * s
+                288.0 * s
             } else {
                 0.0
             };
             let chrome_h = if self.host.is_fullscreen() || self.settings.window.minimal_view {
                 0.0
             } else {
-                (28.0 + 82.0 + 24.0) * s
+                (26.0 + 74.0 + 22.0) * s
             };
             let avail_w = (cw as f32 - right_px).max(1.0);
             let avail_h = (ch as f32 - chrome_h).max(1.0);
@@ -788,7 +847,10 @@ impl AppState {
 
     pub fn action_stop(&mut self, ui: &MainWindow) {
         self.ended = false;
+        self.had_media_activity = false;
         ui.set_playback_ended(false);
+        ui.set_playback_error(false);
+        ui.set_error_detail("".into());
         ui.set_ended_title("".into());
         if let Some(ref fsc) = self.fsc {
             fsc.set_playback_ended(false);
@@ -848,11 +910,13 @@ impl AppState {
 
     pub fn hide_menu(&mut self, ui: &MainWindow) {
         self.opened_menu.clear();
+        self.pending_popup = None;
+        self.popup_pos_timer.stop();
         ui.set_opened_menu("".into());
         if let Some(ref mp) = self.menu_popup {
             let _ = self
                 .host
-                .position_popup(&mp.window().window_handle(), 0, 0, 260, 100, false);
+                .position_popup(&mp.window().window_handle(), 0, 0, 270, 100, false);
         }
     }
 
@@ -869,6 +933,7 @@ impl AppState {
             self.hide_menu(ui);
             return;
         }
+        self.hide_speed_popup(ui);
         let entries: Vec<MenuEntry> = build_menu_entries(self, menu_name);
         if entries.is_empty() {
             return;
@@ -876,8 +941,8 @@ impl AppState {
         if self.menu_popup.is_none()
             && let Ok(mp) = MenuPopup::new()
         {
-            mp.global::<Theme>()
-                .set_dark(matches!(self.settings.theme, ThemeMode::Dark));
+            let dark = matches!(self.settings.theme, ThemeMode::Dark);
+            mp.invoke_sync_palette(dark);
             let sr = Rc::clone(st_rc);
             let uw = ui_weak.clone();
             mp.on_item_clicked(move |id| {
@@ -887,24 +952,247 @@ impl AppState {
                     st.handle_menu_action(&u, &uw, &sr, id.as_str());
                 }
             });
+            let sr = Rc::clone(st_rc);
+            let uw = ui_weak.clone();
+            mp.on_dismiss_requested(move || {
+                if let Some(u) = uw.upgrade() {
+                    sr.borrow_mut().hide_menu(&u);
+                }
+            });
             self.menu_popup = Some(mp);
         }
-        let est_h = (entries.len() as f32 * 26.0 + 12.0).min(520.0);
-        let scale = self.host.dpi_scale();
+        let est_h: f32 = entries
+            .iter()
+            .map(|e| if e.separator { 9.0 } else { 27.0 })
+            .sum::<f32>()
+            + 12.0;
+        let est_h = est_h.clamp(48.0, 520.0);
+        let scale = ui.window().scale_factor().max(0.5);
         self.opened_menu = menu_name.to_owned();
         ui.set_opened_menu(menu_name.into());
         if let Some(ref mp) = self.menu_popup {
+            mp.set_popup_height(est_h);
             mp.set_entries(ModelRc::new(VecModel::from(entries)));
+            mp.window()
+                .set_size(slint::LogicalSize::new(270.0, est_h));
             let _ = mp.show();
-            let _ = self.host.position_popup(
-                &mp.window().window_handle(),
-                (logical_x * scale).round() as i32,
-                (logical_y * scale).round() as i32,
-                (270.0 * scale).round() as i32,
-                (est_h * scale).round() as i32,
-                true,
-            );
+            let px = (logical_x * scale).round() as i32;
+            let py = (logical_y * scale).round() as i32;
+            let pw = (270.0 * scale).round() as i32;
+            let ph = (est_h * scale).round() as i32;
+            if self
+                .host
+                .position_popup(&mp.window().window_handle(), px, py, pw, ph, true)
+                .is_err()
+            {
+                // First open: winit creates the popup HWND asynchronously on the next tick.
+                self.pending_popup = Some((logical_x, logical_y, 270.0, est_h));
+                let uw = ui_weak.clone();
+                let sr = Rc::clone(st_rc);
+                let tries = std::rc::Rc::new(std::cell::Cell::new(0u8));
+                self.popup_pos_timer
+                    .start(TimerMode::Repeated, Duration::from_millis(16), move || {
+                        let n = tries.get() + 1;
+                        tries.set(n);
+                        let (Some(u), Ok(mut st)) = (uw.upgrade(), sr.try_borrow_mut()) else {
+                            return;
+                        };
+                        let Some((lx, ly, lw, lh)) = st.pending_popup else {
+                            st.popup_pos_timer.stop();
+                            return;
+                        };
+                        if n > 25 {
+                            st.popup_pos_timer.stop();
+                            return;
+                        }
+                        if let Some(ref mp) = st.menu_popup {
+                            let s = u.window().scale_factor().max(0.5);
+                            if st
+                                .host
+                                .position_popup(
+                                    &mp.window().window_handle(),
+                                    (lx * s).round() as i32,
+                                    (ly * s).round() as i32,
+                                    (lw * s).round() as i32,
+                                    (lh * s).round() as i32,
+                                    true,
+                                )
+                                .is_ok()
+                            {
+                                st.pending_popup = None;
+                                st.popup_pos_timer.stop();
+                            }
+                        }
+                    });
+            }
         }
+    }
+
+    pub fn hide_speed_popup(&mut self, ui: &MainWindow) {
+        self.speed_popup_open = false;
+        self.pending_speed_popup = None;
+        self.speed_pos_timer.stop();
+        ui.set_speed_popup_open(false);
+        if let Some(ref sp) = self.speed_popup {
+            let _ = self
+                .host
+                .position_popup(&sp.window().window_handle(), 0, 0, 316, 118, false);
+        }
+    }
+
+    pub fn toggle_speed_popup(
+        &mut self,
+        ui: &MainWindow,
+        anchor_x: f32,
+        st_rc: &Rc<std::cell::RefCell<AppState>>,
+        ui_weak: &slint::Weak<MainWindow>,
+    ) {
+        if self.speed_popup_open {
+            self.hide_speed_popup(ui);
+            return;
+        }
+        self.hide_menu(ui);
+        if self.speed_popup.is_none()
+            && let Ok(sp) = SpeedPopup::new()
+        {
+            let dark = matches!(self.settings.theme, ThemeMode::Dark);
+            sp.invoke_sync_palette(dark);
+            let sr = Rc::clone(st_rc);
+            let uw = ui_weak.clone();
+            sp.on_rate_changed(move |r| {
+                if let Some(u) = uw.upgrade() {
+                    sr.borrow().set_playback_rate(&u, r);
+                }
+            });
+            let sr = Rc::clone(st_rc);
+            let uw = ui_weak.clone();
+            sp.on_step_requested(move |delta| {
+                if let Some(u) = uw.upgrade() {
+                    let st = sr.borrow();
+                    let next = (st.player.rate() + delta).clamp(0.25, 4.0);
+                    st.set_playback_rate(&u, (next * 20.0).round() / 20.0);
+                }
+            });
+            let sr = Rc::clone(st_rc);
+            let uw = ui_weak.clone();
+            sp.on_reset_requested(move || {
+                if let Some(u) = uw.upgrade() {
+                    sr.borrow().set_playback_rate(&u, 1.0);
+                }
+            });
+            let sr = Rc::clone(st_rc);
+            let uw = ui_weak.clone();
+            sp.on_dismiss_requested(move || {
+                if let Some(u) = uw.upgrade() {
+                    sr.borrow_mut().hide_speed_popup(&u);
+                }
+            });
+            self.speed_popup = Some(sp);
+        }
+
+        let scale = ui.window().scale_factor().max(0.5);
+        let (cw, ch) = self.host.parent_client_size();
+        let win_w = cw as f32 / scale;
+        let win_h = ch as f32 / scale;
+        let pop_w = 316.0_f32;
+        let pop_h = 118.0_f32;
+        let bot_h = 74.0 + if self.settings.window.status_bar_visible { 22.0 } else { 0.0 };
+        let lx = (anchor_x + 12.0 - pop_w * 0.5).clamp(8.0, (win_w - pop_w - 8.0).max(8.0));
+        let ly = (win_h - bot_h - pop_h - 6.0).max(8.0);
+        let cur = self.player.rate().clamp(0.25, 4.0);
+        self.speed_popup_open = true;
+        ui.set_speed_popup_open(true);
+        if let Some(ref sp) = self.speed_popup {
+            sp.set_rate(cur);
+            sp.set_rate_text(format!("{cur:.2}×").into());
+            sp.window().set_size(slint::LogicalSize::new(pop_w, pop_h));
+            let _ = sp.show();
+            let px = (lx * scale).round() as i32;
+            let py = (ly * scale).round() as i32;
+            let pw = (pop_w * scale).round() as i32;
+            let ph = (pop_h * scale).round() as i32;
+            if self
+                .host
+                .position_popup(&sp.window().window_handle(), px, py, pw, ph, true)
+                .is_err()
+            {
+                self.pending_speed_popup = Some((lx, ly, pop_w, pop_h));
+                let uw = ui_weak.clone();
+                let sr = Rc::clone(st_rc);
+                let tries = std::rc::Rc::new(std::cell::Cell::new(0u8));
+                self.speed_pos_timer
+                    .start(TimerMode::Repeated, Duration::from_millis(16), move || {
+                        let n = tries.get() + 1;
+                        tries.set(n);
+                        let (Some(u), Ok(mut st)) = (uw.upgrade(), sr.try_borrow_mut()) else {
+                            return;
+                        };
+                        let Some((lx, ly, lw, lh)) = st.pending_speed_popup else {
+                            st.speed_pos_timer.stop();
+                            return;
+                        };
+                        if n > 25 {
+                            st.speed_pos_timer.stop();
+                            return;
+                        }
+                        if let Some(ref sp) = st.speed_popup {
+                            let s = u.window().scale_factor().max(0.5);
+                            if st
+                                .host
+                                .position_popup(
+                                    &sp.window().window_handle(),
+                                    (lx * s).round() as i32,
+                                    (ly * s).round() as i32,
+                                    (lw * s).round() as i32,
+                                    (lh * s).round() as i32,
+                                    true,
+                                )
+                                .is_ok()
+                            {
+                                st.pending_speed_popup = None;
+                                st.speed_pos_timer.stop();
+                            }
+                        }
+                    });
+            }
+        }
+    }
+
+    pub fn set_playback_rate(&self, ui: &MainWindow, rate: f32) {
+        let clamped = rate.clamp(0.25, 4.0);
+        let _ = self.player.set_rate(clamped);
+        let txt = format!("{clamped:.2}×");
+        ui.set_speed_text(txt.clone().into());
+        if let Some(ref sp) = self.speed_popup {
+            sp.set_rate(clamped);
+            sp.set_rate_text(txt.into());
+        }
+    }
+
+    pub fn cycle_max_volume(&mut self, ui: &MainWindow) {
+        let next = if self.settings.max_volume < 200 {
+            200
+        } else if self.settings.max_volume < 300 {
+            300
+        } else {
+            125
+        };
+        self.settings.max_volume = next;
+        ui.set_max_volume(next as f32);
+        if let Some(ref fsc) = self.fsc {
+            fsc.set_max_volume(next as f32);
+        }
+        let cur = self.player.get_volume().max(0);
+        if cur > next {
+            let _ = self.player.set_volume(next);
+            self.settings.default_volume = next;
+            ui.set_volume(next as f32);
+            if let Some(ref fsc) = self.fsc {
+                fsc.set_volume(next as f32);
+            }
+        }
+        ui.set_status_text(format!("Max volume boost: {next}%").into());
+        self.persist_all();
     }
 
     pub fn scan_renderers(&mut self, ui: &MainWindow) {
@@ -989,10 +1277,10 @@ impl AppState {
         }
         if let Some(z) = id.strip_prefix("zoom.") {
             if z == "in" {
-                let next = (self.effective_scale() * 1.25).min(10.0);
+                let next = (self.effective_scale(ui) * 1.25).min(10.0);
                 self.set_zoom(ui, next);
             } else if z == "out" {
-                let next = (self.effective_scale() / 1.25).max(0.1);
+                let next = (self.effective_scale(ui) / 1.25).max(0.1);
                 self.set_zoom(ui, next);
             } else if let Ok(f) = z.parse::<f32>() {
                 self.set_zoom(ui, f);
@@ -1109,10 +1397,7 @@ impl AppState {
             "pb.slower" => self.adjust_speed(ui, false, false),
             "pb.faster_fine" => self.adjust_speed(ui, true, true),
             "pb.slower_fine" => self.adjust_speed(ui, false, true),
-            "pb.normal" => {
-                let _ = self.player.set_rate(1.0);
-                ui.set_speed_text("1.00×".into());
-            }
+            "pb.normal" => self.set_playback_rate(ui, 1.0),
             "pb.jump_fwd" => self.jump_by_ms(10_000),
             "pb.jump_back" => self.jump_by_ms(-10_000),
             "pb.goto" => crate::dialogs::open_dialog(self, ui_weak, st_rc, "goto_time", "Go to Time"),
@@ -1222,8 +1507,7 @@ impl AppState {
 
     pub fn adjust_speed(&self, ui: &MainWindow, faster: bool, fine: bool) {
         let next = step_rate(self.player.rate(), faster, fine);
-        let _ = self.player.set_rate(next);
-        ui.set_speed_text(format!("{next:.2}×").into());
+        self.set_playback_rate(ui, next);
     }
 
     pub fn jump_by_ms(&self, delta_ms: i64) {
@@ -1404,7 +1688,7 @@ impl AppState {
             "key-prev" => self.action_prev(ui),
             "key-faster" => self.adjust_speed(ui, true, false),
             "key-slower" => self.adjust_speed(ui, false, false),
-            "key-rate-normal" => { let _ = self.player.set_rate(1.0); ui.set_speed_text("1.00×".into()); }
+            "key-rate-normal" => self.set_playback_rate(ui, 1.0),
             "key-rate-faster-fine" => self.adjust_speed(ui, true, true),
             "key-rate-slower-fine" => self.adjust_speed(ui, false, true),
             "key-jump-extrashort" => self.jump_by_ms(-3_000),
@@ -1479,11 +1763,11 @@ impl AppState {
             "key-zoom-double" => self.set_zoom(ui, 2.0),
             "key-toggle-autoscale" => self.set_zoom(ui, 0.0),
             "key-incr-scalefactor" => {
-                let next = (self.effective_scale() * 1.25).min(10.0);
+                let next = (self.effective_scale(ui) * 1.25).min(10.0);
                 self.set_zoom(ui, next);
             }
             "key-decr-scalefactor" => {
-                let next = (self.effective_scale() / 1.25).max(0.1);
+                let next = (self.effective_scale(ui) / 1.25).max(0.1);
                 self.set_zoom(ui, next);
             }
             "key-audio-track" => {
@@ -1550,6 +1834,8 @@ impl AppState {
                     ui.set_status_kind(2);
                     self.ended = false;
                     ui.set_playback_ended(false);
+                    ui.set_playback_error(false);
+                    ui.set_error_detail("".into());
                     if let Some(ref fsc) = self.fsc {
                         fsc.set_playback_ended(false);
                     }
@@ -1565,8 +1851,9 @@ impl AppState {
                 }
                 PlayerEvent::Playing => {
                     self.ended = false;
-                    self.had_media_activity = true;
                     ui.set_playback_ended(false);
+                    ui.set_playback_error(false);
+                    ui.set_error_detail("".into());
                     ui.set_is_playing(true);
                     ui.set_status_kind(1);
                     if let Some(ref fsc) = self.fsc {
@@ -1618,9 +1905,16 @@ impl AppState {
                         if !self.had_media_activity && self.length_ms <= 0 {
                             self.error_count += 1;
                             self.has_vout = false;
+                            let detail = self
+                                .playlist
+                                .current()
+                                .map(|i| format!("{} appears corrupt, empty, or unsupported.", i.display_title()))
+                                .unwrap_or_else(|| "The file appears corrupt, empty, or unsupported.".to_owned());
                             ui.set_has_video(false);
                             ui.set_video_info_text("".into());
                             ui.set_playback_ended(false);
+                            ui.set_playback_error(true);
+                            ui.set_error_detail(detail.into());
                             ui.set_status_text("Playback error (corrupt or unsupported media)".into());
                             ui.set_status_kind(3);
                             self.update_video_layout(ui);
@@ -1654,13 +1948,22 @@ impl AppState {
                 }
                 PlayerEvent::EncounteredError => {
                     self.error_count += 1;
+                    self.has_vout = false;
                     ui.set_is_playing(false);
+                    ui.set_has_video(false);
+                    ui.set_playback_ended(false);
+                    ui.set_playback_error(true);
+                    ui.set_error_detail("The file appears corrupt, empty, or unsupported.".into());
                     ui.set_status_kind(3);
                     if let Some(ref fsc) = self.fsc { fsc.set_is_playing(false); }
                     ui.set_status_text("Playback error (corrupt or unsupported media)".into());
+                    self.update_video_layout(ui);
                 }
                 PlayerEvent::TimeChanged(ms) => {
                     self.time_ms = ms;
+                    if ms > 0 {
+                        self.had_media_activity = true;
+                    }
                     if let Some(jump_a) = self.ab_loop.should_jump_to_a(ms) {
                         self.player.set_time_ms(jump_a);
                     }
@@ -1675,6 +1978,9 @@ impl AppState {
                 }
                 PlayerEvent::LengthChanged(len) => {
                     self.length_ms = len;
+                    if len > 0 {
+                        self.had_media_activity = true;
+                    }
                     let txt = format_time_label(self.time_ms, len, self.show_remaining);
                     ui.set_time_text(txt.clone().into());
                     if let Some(ref fsc) = self.fsc { fsc.set_time_text(txt.into()); }
@@ -1698,17 +2004,23 @@ impl AppState {
                     if self.has_vout
                         && self.settings.auto_resize_video
                         && !self.host.is_fullscreen()
+                        && !self.host.is_maximized()
+                        && !self.host.is_minimized()
                         && self.auto_resized_for_mrl != self.active_mrl
                         && let Some((vw, vh)) = self.player.get_video_size()
                         && vw > 0
                         && vh > 0
                     {
                         self.auto_resized_for_mrl = self.active_mrl.clone();
-                        let scale = self.host.dpi_scale();
-                        let chrome_h = ((28.0 + 82.0 + 24.0) * scale).round() as i32;
-                        let chrome_w = if self.settings.window.playlist_visible { (296.0 * scale).round() as i32 } else { 0 };
-                        let target_w = (vw as i32).clamp(760, 1440) + chrome_w;
-                        let target_h = (vh as i32).clamp(460, 900) + chrome_h;
+                        let scale = ui.window().scale_factor().max(0.5);
+                        let chrome_h = ((26.0 + 74.0 + 22.0) * scale).round() as i32;
+                        let chrome_w = if self.settings.window.playlist_visible { (288.0 * scale).round() as i32 } else { 0 };
+                        let min_w = (760.0 * scale).round() as i32;
+                        let max_w = (1440.0 * scale).round() as i32;
+                        let min_h = (460.0 * scale).round() as i32;
+                        let max_h = (900.0 * scale).round() as i32;
+                        let target_w = (vw as i32).clamp(min_w, max_w) + chrome_w;
+                        let target_h = (vh as i32).clamp(min_h, max_h) + chrome_h;
                         self.host.set_client_size(target_w, target_h);
                     }
                     self.update_video_layout(ui);
@@ -1736,10 +2048,13 @@ impl AppState {
 
         while let Ok(hev) = self.host_rx.try_recv() {
             match hev {
-                HostEvent::Click => self.hide_menu(ui),
+                HostEvent::Click => {
+                    self.hide_menu(ui);
+                    self.hide_speed_popup(ui);
+                }
                 HostEvent::DoubleClick => self.toggle_fullscreen(ui, ui_weak, st_rc),
                 HostEvent::RightClick { x, y } => {
-                    let scale = self.host.dpi_scale().max(0.5);
+                    let scale = ui.window().scale_factor().max(0.5);
                     self.show_menu(ui, "context", x as f32 / scale, y as f32 / scale, st_rc, ui_weak);
                 }
                 HostEvent::MouseMove { .. } => {

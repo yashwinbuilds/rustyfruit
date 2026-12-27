@@ -1,24 +1,60 @@
-// RustPlay Design System Tokens (neutral graphite/zinc + semantic amber accent; zero purple/violet).
+// Single source of truth for RustPlay design tokens (see DESIGN.md).
+// Neutral graphite/zinc + warm rust-amber accent (matches RustPlay logo); zero purple/indigo/violet.
 export global Theme {
     in-out property <bool> dark: true;
 
+    // Color tokens
     out property <color> bg-canvas: dark ? #09090b : #f4f4f5;
-    out property <color> bg-surface: dark ? #131317 : #ffffff;
-    out property <color> bg-elevated: dark ? #1c1c22 : #f0f0f3;
-    out property <color> bg-hover: dark ? #272730 : #e4e4e7;
-    out property <color> bg-active: dark ? #32323c : #d4d4d8;
-    out property <color> border: dark ? #26262e : #d4d4d8;
-    out property <color> border-strong: dark ? #3e3e4a : #a1a1aa;
+    out property <color> bg-video: #000000;
+    out property <color> bg-surface: dark ? #121215 : #ffffff;
+    out property <color> bg-elevated: dark ? #1b1b20 : #f1f1f4;
+    out property <color> bg-hover: dark ? #26262e : #e4e4e9;
+    out property <color> bg-active: dark ? #31313b : #d4d4dc;
+    out property <color> bg-overlay: dark ? #121215eb : #ffffffee;
+
+    out property <color> border: dark ? #25252d : #d4d4dc;
+    out property <color> border-strong: dark ? #3c3c48 : #a1a1aa;
 
     out property <color> text-primary: dark ? #f4f4f5 : #18181b;
     out property <color> text-secondary: dark ? #a1a1aa : #52525b;
-    out property <color> text-muted: dark ? #71717a : #71717a;
+    out property <color> text-muted: dark ? #7e7e8a : #71717a;
 
-    // Semantic amber accent (high-contrast, purposeful, zero purple/violet)
     out property <color> accent: dark ? #d97706 : #b45309;
     out property <color> accent-hover: dark ? #f59e0b : #92400e;
     out property <color> accent-soft: dark ? #2c1d09 : #fef3c7;
     out property <color> accent-text: #ffffff;
+
     out property <color> danger: dark ? #ef4444 : #b91c1c;
+    out property <color> danger-soft: dark ? #2c1215 : #fee2e2;
     out property <color> success: dark ? #22c55e : #15803d;
+    out property <color> warning: dark ? #f59e0b : #b45309;
+
+    // Spacing scale (4 / 8 px grid)
+    out property <length> space-1: 4px;
+    out property <length> space-2: 8px;
+    out property <length> space-3: 12px;
+    out property <length> space-4: 16px;
+    out property <length> space-5: 20px;
+
+    // Corner radii
+    out property <length> radius-xs: 3px;
+    out property <length> radius-sm: 5px;
+    out property <length> radius-md: 6px;
+    out property <length> radius-lg: 8px;
+
+    // Typography scale
+    out property <length> font-xs: 10px;
+    out property <length> font-sm: 11px;
+    out property <length> font-md: 12px;
+    out property <length> font-lg: 14px;
+    out property <length> font-xl: 18px;
+
+    // Layout metrics (kept in lockstep with app_state.rs update_video_layout)
+    out property <length> menu-bar-h: 26px;
+    out property <length> resume-banner-h: 32px;
+    out property <length> adv-bar-h: 34px;
+    out property <length> deck-h: 74px;
+    out property <length> status-bar-h: 22px;
+    out property <length> playlist-w: 288px;
+    out property <length> form-label-w: 120px;
 }

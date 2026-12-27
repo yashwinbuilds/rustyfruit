@@ -1,0 +1,49 @@
+RustPlay (rustyfruit)
+Copyright (C) 2026 RustPlay Contributors
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. See the LICENSE file for the full text.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+-------------------------------------------------------------------------------
+TRADEMARK & NON-AFFILIATION NOTICE
+-------------------------------------------------------------------------------
+RustPlay is an independent desktop media player. It is NOT affiliated with,
+endorsed by, or sponsored by VideoLAN. It does not use the VLC name as product
+branding, nor does it include the VLC cone logo or VideoLAN artwork.
+
+-------------------------------------------------------------------------------
+THIRD-PARTY COMPONENTS
+-------------------------------------------------------------------------------
+1. libVLC 3.0.24 (libvlc.dll, libvlccore.dll, plugins/, lua/, hrtfs/)
+   Copyright (C) VideoLAN and contributors
+   License: libVLC API is LGPL-2.1-or-later; bundled plugin modules include
+   GPL-2.0-or-later and LGPL-2.1-or-later libraries.
+   See COPYING-VLC.txt, AUTHORS-VLC.txt, and THANKS-VLC.txt in release bundles.
+   Corresponding source:
+   https://download.videolan.org/pub/videolan/vlc/3.0.24/vlc-3.0.24.tar.xz
+
+2. Slint 1.19.1
+   Copyright (C) SixtyFPS GmbH
+   License: GPL-3.0-only (selected license option)
+   Source: https://github.com/slint-ui/slint
+
+3. Lucide Icons v1.96.0
+   Copyright (C) Lucide Contributors
+   License: ISC
+   Source: https://github.com/lucide-icons/lucide
+
+4. Rust crate dependencies
+   Pinned in rust-port/Cargo.lock. Each crate remains under its respective
+   license (MIT / Apache-2.0 / BSD / MPL-2.0 / GPL-compatible).
+
+-------------------------------------------------------------------------------
+CORRESPONDING SOURCE
+-------------------------------------------------------------------------------
+The complete corresponding source code for RustPlay lives under rust-port/ in
+https://github.com/yashwinbuilds/rustyfruit.

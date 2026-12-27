@@ -157,8 +157,10 @@ pub fn build_menu_entries(st: &AppState, name: &str) -> Vec<MenuEntry> {
             for t in st.player.video_tracks() {
                 v.push(item(&format!("vtrack.{}", t.id), &format!("Track: {}", t.name), "", cur_v == t.id, true));
             }
+            if !v.is_empty() {
+                v.push(sep());
+            }
             v.extend([
-                sep(),
                 item("video.fs", "Fullscreen", "F11", st.host.is_fullscreen(), true),
                 item("video.wallpaper", "Set as Wallpaper", "W", st.host.is_wallpaper(), true),
                 item("video.ontop", "Always on Top", "", st.settings.window.always_on_top, true),
@@ -204,15 +206,19 @@ pub fn build_menu_entries(st: &AppState, name: &str) -> Vec<MenuEntry> {
                 sep(),
             ];
             let cur_s = st.player.spu_track();
-            for t in st.player.spu_tracks() {
+            let spu_tracks = st.player.spu_tracks();
+            let had_spu = !spu_tracks.is_empty();
+            for t in spu_tracks {
                 v.push(item(&format!("strack.{}", t.id), &format!("Track: {}", t.name), "", cur_s == t.id, true));
             }
+            if had_spu {
+                v.push(sep());
+            }
             v.extend([
-                sep(),
                 item("sub.scale_up", "Scale Text Up (+10%)", "Ctrl+Wheel Up", false, true),
                 item("sub.scale_down", "Scale Text Down (-10%)", "Ctrl+Wheel Down", false, true),
                 item("sub.scale_reset", "Reset Text Scale (100%)", "Ctrl+0", false, true),
-                item("sub.teletext", "Toggle Teletext", "", st.player.teletext() > 0, true),
+                item("sub.teletext", "Toggle Teletext", "", st.has_vout && st.player.teletext() > 0, true),
             ]);
             v
         }

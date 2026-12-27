@@ -1,3 +1,4 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #![deny(unsafe_code)]
 // Note: `#![forbid(unsafe_code)]` conflicts with `#[allow(unsafe_code)]` emitted by Slint's
 // generated `ItemTreeVTable_static!` macro; zero `unsafe` code exists in our source files.
@@ -63,6 +64,8 @@ struct CliArgs {
     seek_at: Option<(u64, f32)>,
     skip_ipc: bool,
     open_dialog_arg: Option<String>,
+    open_menu_arg: Option<String>,
+    show_fsc: bool,
 }
 
 fn parse_cli() -> CliArgs {
@@ -76,6 +79,8 @@ fn parse_cli() -> CliArgs {
         seek_at: None,
         skip_ipc: false,
         open_dialog_arg: None,
+        open_menu_arg: None,
+        show_fsc: false,
     };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
@@ -85,9 +90,11 @@ fn parse_cli() -> CliArgs {
             }
             "--sub" => out.sub = it.next().map(PathBuf::from),
             "--fullscreen" => out.start_fs = true,
+            "--show-fsc" => out.show_fsc = true,
             "--config-dir" => out.config_dir = it.next().map(PathBuf::from),
             "--no-ipc" => out.skip_ipc = true,
             "--open-dialog" => out.open_dialog_arg = it.next(),
+            "--open-menu" => out.open_menu_arg = it.next(),
             "--smoke-exit-ms" => out.smoke_exit_ms = it.next().and_then(|s| s.parse().ok()),
             "--seek-at" => {
                 if let Some(spec) = it.next()
@@ -115,7 +122,7 @@ fn wire_ui_callbacks(ui: &MainWindow, ui_weak: &slint::Weak<MainWindow>, st_rc: 
     let uw = ui_weak.clone();
     ui.on_menu_clicked(move |name, x| {
         if let Some(u) = uw.upgrade() {
-            sr.borrow_mut().show_menu(&u, name.as_str(), x, 28.0, &sr, &uw);
+            sr.borrow_mut().show_menu(&u, name.as_str(), x, 26.0, &sr, &uw);
         }
     });
 
@@ -198,13 +205,17 @@ fn wire_ui_callbacks(ui: &MainWindow, ui_weak: &slint::Weak<MainWindow>, st_rc: 
 
     let sr = Rc::clone(st_rc);
     let uw = ui_weak.clone();
-    ui.on_speed_clicked(move || {
+    ui.on_speed_clicked(move |anchor_x| {
         if let Some(u) = uw.upgrade() {
-            let st = sr.borrow();
-            let cur = st.player.rate();
-            let next = if (cur - 1.0).abs() < 0.05 { 1.5 } else if (cur - 1.5).abs() < 0.05 { 2.0 } else { 1.0 };
-            let _ = st.player.set_rate(next);
-            u.set_speed_text(format!("{next:.2}×").into());
+            sr.borrow_mut().toggle_speed_popup(&u, anchor_x, &sr, &uw);
+        }
+    });
+
+    let sr = Rc::clone(st_rc);
+    let uw = ui_weak.clone();
+    ui.on_volume_boost_clicked(move || {
+        if let Some(u) = uw.upgrade() {
+            sr.borrow_mut().cycle_max_volume(&u);
         }
     });
 
@@ -531,6 +542,7 @@ fn main() -> Result<()> {
                     instance,
                     fsc: None,
                     menu_popup: None,
+                    speed_popup: None,
                     dialog: None,
                     vlc_rx,
                     host_rx,
@@ -567,8 +579,14 @@ fn main() -> Result<()> {
                     active_renderer_name: None,
                     logs: VecDeque::new(),
                     opened_menu: String::new(),
+                    speed_popup_open: false,
                     fsc_hide_timer: Timer::default(),
+                    fsc_pos_timer: Timer::default(),
+                    popup_pos_timer: Timer::default(),
+                    speed_pos_timer: Timer::default(),
                     resume_hide_timer: Timer::default(),
+                    pending_popup: None,
+                    pending_speed_popup: None,
                     pending_sub: args_c.sub.clone(),
                     auto_resized_for_mrl: String::new(),
                     event_count: 0,
@@ -595,7 +613,40 @@ fn main() -> Result<()> {
                         st.open_mrl(&ui, u, &[], i > 0 || !args_c.media.is_empty());
                     }
                     if let Some(ref dlg_name) = args_c.open_dialog_arg {
-                        dialogs::open_dialog(&mut st, &ui_w, &st_rc, dlg_name, dlg_name);
+                        let title = match dlg_name.as_str() {
+                            "open" => "Open Media",
+                            "open_url" => "Open Location from Clipboard",
+                            "goto_time" => "Go to Time",
+                            "bookmarks" => "Bookmarks",
+                            "effects" => "Effects and Filters",
+                            "mediainfo" => "Media Information",
+                            "messages" => "Messages & Modules",
+                            "convert" => "Convert / Save",
+                            "stream" => "Stream",
+                            "profile_editor" => "Profile Editor",
+                            "vlm" => "VLM Configuration",
+                            "podcasts" => "Podcast Configuration",
+                            "toolbar_editor" => "Toolbars Editor",
+                            "program_sid" => "Program SID",
+                            "prefs" => "Preferences",
+                            "firstrun" => "Privacy Policy",
+                            "help" => "About RustPlay",
+                            other => other,
+                        };
+                        dialogs::open_dialog(&mut st, &ui_w, &st_rc, dlg_name, title);
+                    } else if let Some(ref menu_name) = args_c.open_menu_arg {
+                        let x = match menu_name.as_str() {
+                            "media" => 4.0,
+                            "playback" => 58.0,
+                            "audio" => 126.0,
+                            "video" => 178.0,
+                            "subtitle" => 230.0,
+                            "tools" => 294.0,
+                            "view" => 346.0,
+                            "help" => 394.0,
+                            _ => 4.0,
+                        };
+                        st.show_menu(&ui, menu_name, x, 26.0, &st_rc, &ui_w);
                     } else if !st.settings.first_run_done && args_c.smoke_exit_ms.is_none() {
                         dialogs::open_dialog(&mut st, &ui_w, &st_rc, "firstrun", "Privacy Policy");
                     }
@@ -604,11 +655,18 @@ fn main() -> Result<()> {
                 if args_c.start_fs {
                     let sr = Rc::clone(&st_rc);
                     let uw = ui_w.clone();
+                    let keep_fsc = args_c.show_fsc;
                     fs_t.start(TimerMode::SingleShot, Duration::from_millis(800), move || {
                         if let Some(u) = uw.upgrade() {
                             let mut st = sr.borrow_mut();
                             if !st.host.is_fullscreen() {
                                 st.toggle_fullscreen(&u, &uw, &sr);
+                            }
+                            if keep_fsc {
+                                st.fsc_hide_timer.stop();
+                                st.fsc_visible = true;
+                                st.update_video_layout(&u);
+                                st.schedule_fsc_reposition(&uw, &sr);
                             }
                         }
                     });

@@ -18,3 +18,5 @@ Thumbs.db
 /graphify-out/.graphify_*
 /graphify-out/.needs_update
 /rust-port/graphify-out/
+# UI audit screenshots
+/ui-shots/

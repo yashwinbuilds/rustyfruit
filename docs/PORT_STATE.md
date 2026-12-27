@@ -1,21 +1,24 @@
 # PORT_STATE.md — RustPlay Session Memory
 
-- **Current Phase:** Stage 3–4 UI/UX Polish, Transparency/Replay/Hotkey/Zoom/Resize Bugfix Pass **BUILT & VISUALLY VERIFIED** (`target\release\rustplay.exe`); `dist\` repackage awaiting release of two running old `dist\...\rustplay.exe` processes (`PID 10892`, `13728`).
-- **Last Step:**
-  - **Fixed idle emblem centering** (`app.slint`): replaced left-pinned fixed-width placeholder with centered custom RustPlay SVG logo (`assets/rustplay-logo.png`).
-  - **Fixed transparent pillarbox bars** (`libvlc-safe/src/win32_host.rs`, `Cargo.toml`): disabled `DwmEnableBlurBehindWindow` on the opaque main window HWND (undoing Slint/winit's `with_transparent(true)` glass effect that turned `BLACK_BRUSH` alpha `0x00` into desktop holes) and added explicit `WM_PAINT` black fill in `video_host_wndproc`. Verified solid opaque black pillarbox bars at `Aspect ratio: 1:1` on live DWM desktop.
-  - **Added End-of-Playback Replay UI** (`app.slint`, `app_state.rs`, `main.rs`): hides empty `VideoHost` child on `EndReached` when no next track starts (windowed & fullscreen), clears saved resume offset to `0`, switches hero button to Replay icon, and shows centered **"Playback finished"** + title + **Replay** + **Open Media**.
-  - **Fixed stuck `"Buffering 75%"` status** (`app_state.rs`): resets `status_text` to `"Playing"` when `Buffering(pct) >= 99.9` while playing.
-  - **Fixed keyboard shortcuts** (`win32_host.rs`, `hotkeys.rs`, `app_state.rs`): subclassed `WM_KEYDOWN`/`WM_SYSKEYDOWN`/`WM_SYSCHAR` on `parent` (preserving `Alt+F4`/`Alt+Tab`/`Alt+Space`, suppressing Windows `Alt+key` beep), guarded unmodified keys when playlist filter box has focus, added `; , . / Backspace Delete` VK mappings. Verified `A`, `Z`, and `Space` live via `PostMessageW`.
-  - **Fixed video zoom** (`app_state.rs`, `menus.rs`): wired `Z`/`Shift+Z` (`key-zoom`/`key-unzoom`), fixed `Alt+O`/`Alt+Shift+O` to scale from effective fit factor instead of jumping to `0.1×`, added `Zoom In/Out`, `1.5×`, `3×` with radio checkmarks in **Video** menu, and added live transport zoom pill (`Fit` → `2×` visually verified).
-  - **Stopped whole app resizing to video aspect ratio** (`settings.rs`, `app_state.rs`): changed `auto_resize_video` default to `false` and clamped opt-in auto-resize to ≥ `760×460` + chrome. Window stayed locked at `1298×847` physical (`1024×640` @ 1.25× DPI) across idle, play, `1:1` aspect, `2×` zoom, pause, and ended states.
-  - **Vector icons & UI overhaul** (`ui/icons.slint`, `ui/widgets.slint`, `ui/theme.slint`, `ui/app.slint`): built 24×24 vector `Path` icon set across transport deck, fullscreen controller, advanced bar, and playlist drawer; tightened `RpPillButton` width & vertical icon centering; aligned all deck items on one midline; added live status dot, resolution/aspect readout, and status-bar hover hints. Neutral graphite/zinc + semantic amber palette.
-  - **Embedded custom app logo** (`assets/rustplay-logo.svg`, `rustplay-logo.png`, `rustplay.ico`, `rustplay.rc`, `build.rs`, `win32_platform.rs`, `dialogs.slint`, `package.ps1`): rendered user's SVG via headless Chrome (with `<mask>` & `<feDropShadow>`), wired into idle screen, `MainWindow`/`DialogWindow` icons, `TrayIcon`, and `rustplay.exe` PE resource via `x86_64-w64-mingw32-windres.exe`.
-  - **Gates passed:** `clippy -p rustplay-core -p rustplay-storage -p libvlc-safe -p rustplay --all-targets '--' -D warnings` (exit 0), `test` (6/6 passed), `--release` build (exit 0, 7m 34s), `16/16` E2E smoke cases (`rc=0`, zero stderr), benchmarks `0.0%` idle CPU / `5.21%` AVI playback CPU, and 6/6 DWM-composited visual captures verified (`idle`, `play`, `pillarbox 1:1`, `zoom 2×`, `pause`, `ended`).
-- **Known minor item:** `broken_mp4` E2E still hits `playback_ended=true` because libVLC emits a transient `Playing` event before EOF on `broken.mp4`; switch `had_media_activity` to check `has_vout_ever || time_ms > 0 || length_ms > 0` in the next rebuild.
-- **Next Step:**
-  1. Close the two running older `dist\RustPlay-0.1.0-win64\rustplay.exe` processes (`PID 10892`, `13728`) and rerun `rust-port/installer/package.ps1` to refresh `dist\RustPlay-0.1.0-win64\` and `.zip`.
-  2. Disable `auto_resize_video` in existing `%APPDATA%\RustPlay\settings.toml` (or uncheck in **Tools → Preferences**) so the saved profile picks up the new `false` default.
-  3. Manually test `1128842674880610.mp4` and other real media/subtitles in the refreshed `dist/` build; refine `had_media_activity` for `broken_mp4` on the next release cycle.
-- **Branch:** `rust-port`
-- **Parity Matrix:** 27 `VERIFIED`, 80 `PORTED`, 6 `BLOCKED` (113 total).
+- **Current Phase:** **0.1.0 Released Locally & Verified** — UI polish (Lucide v1.96.0 + unified theme tokens), GUI subsystem (no console), maximized auto-resize lock, `SpeedPopup`, `200%`/`300%` volume boost, Inno Setup `.exe` installer, full GPL-3.0 licensing, benchmark charts, and README overhaul complete.
+- **Last Verified Artifacts (`rust-port/dist/`, gitignored):**
+  - `RustPlay-0.1.0-win64-Setup.exe`: `39,073,965` bytes (`37.26 MiB`), SHA-256 `61C08910FEA8C3CEB8B3242CDAE4231C289871C1865BC8B2CBB0952CE7CB9859`.
+  - `RustPlay-0.1.0-win64.zip`: `64,883,774` bytes (`61.88 MiB`).
+  - `RustPlay-0.1.0-win64/`: `143,965,502` bytes (`137.30 MiB`), `rustplay.exe` `14,249,984` bytes (`PE_SUBSYSTEM=2` GUI).
+- **Verified Gates & Tests:**
+  - `clippy -p rustplay-core -p rustplay-storage -p libvlc-safe -p rustplay --all-targets '--' -D warnings` → exit `0`.
+  - `test -p rustplay-core -p rustplay-storage -p libvlc-safe` → **6/6 passed**.
+  - `e2e_rustplay.py` → **16/16 `rc=0`**, zero stderr (`broken_mp4`: `errors=1 playback_ended=false`; `end_reached_replay`: `ended=true playback_ended=true`; idle `67.0 MB` WS / `0.0%` CPU / `600.3 ms` first window; playback `146.2 MB` WS / `9.37%` CPU).
+  - Clean silent install (`/VERYSILENT /CURRENTUSER`) → stripped-`PATH` / no-`VLC_PLUGIN_PATH` smoke launch (`SMOKE_EXIT=0`, `events=77 errors=0 status="Playing"`) → silent uninstall (`UNINSTALL_EXIT=0`).
+  - Maximized auto-resize guard (`auto_resize_video = true`): `before_zoom=True after_zoom=True`.
+  - Real-click `SpeedPopup` & `145%` red volume boost visually confirmed in `ui-shots/after4/speed_popup_real_click.png` (and saved to `docs/assets/screenshot-speed-boost.png`).
+  - Graphify architecture graph updated: **864 nodes, 1,667 edges, 45 communities**.
+- **Minor Known Leftovers (Next Cycle):**
+  1. Volume `%` label sits ~4 px above the slider track center (wrap in `VerticalLayout { alignment: center; }`).
+  2. Closing `MainWindow` while `SpeedPopup` is visible should explicitly hide/close `SpeedPopup` so the process exits immediately.
+  3. Light-mode Preferences dialog OS caption bar stays dark despite calling `set_window_titlebar_dark` after `d.show()`.
+  4. Fullscreen controller rounded pill shows 4 tiny dark corner pixels under Slint software renderer.
+  5. Broaden real-world media verification across the `80 PORTED` rows in `docs/PARITY.md` (H.264/HEVC 10-bit, MKV, FLAC, ASS, Indic subtitle shaping, multi-monitor drag, DVD/capture).
+- **Next Step:** Optional GitHub Release upload of `RustPlay-0.1.0-win64-Setup.exe` and `RustPlay-0.1.0-win64.zip`, then tackle the 4 minor UI polish items above and real-world media QA.
+- **Branch:** `rust-port` (synced with `main` on push).
+- **Parity Matrix:** 27 `VERIFIED`, 80 `PORTED`, 0 `TODO`, 6 `BLOCKED` (113 total).

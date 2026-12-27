@@ -23,7 +23,6 @@ use slint::{ComponentHandle, ModelRc, VecModel};
 use crate::app_state::AppState;
 use crate::{
     AllOptRow, BookmarkRow, DialogWindow, EqBand, FilterToggle, HotkeyRow, MainWindow, SimpleRow,
-    Theme,
 };
 
 const ALL_MAIN_TB: &[(&str, &str)] = &[
@@ -156,8 +155,9 @@ pub fn ensure_dialog(
     let Ok(dlg) = DialogWindow::new() else {
         return;
     };
-    dlg.global::<Theme>()
-        .set_dark(matches!(st.settings.theme, ThemeMode::Dark));
+    let dark = matches!(st.settings.theme, ThemeMode::Dark);
+    dlg.invoke_sync_palette(dark);
+    libvlc_safe::VideoHost::set_window_titlebar_dark(&dlg.window().window_handle(), dark);
 
     let dw = dlg.as_weak();
     dlg.on_close_requested(move || {
@@ -939,10 +939,13 @@ pub fn open_dialog(
     title: &str,
 ) {
     ensure_dialog(st, ui_weak, st_rc);
+    let dark = matches!(st.settings.theme, ThemeMode::Dark);
     let Some(ref d) = st.dialog else { return };
+    d.invoke_sync_palette(dark);
     d.set_active_dialog(kind.into());
-    d.set_dialog_title(format!("{title} - RustPlay").into());
+    d.set_dialog_title(format!("{title} — RustPlay").into());
     d.set_status_banner("".into());
+    libvlc_safe::VideoHost::set_window_titlebar_dark(&d.window().window_handle(), dark);
     match kind {
         "open" => {
             let drives = AppState::optical_drives();
@@ -998,6 +1001,7 @@ pub fn open_dialog(
         _ => {}
     }
     let _ = d.show();
+    libvlc_safe::VideoHost::set_window_titlebar_dark(&d.window().window_handle(), dark);
     let _ = st.host.attach_owned_dialog(&d.window().window_handle());
 }
 

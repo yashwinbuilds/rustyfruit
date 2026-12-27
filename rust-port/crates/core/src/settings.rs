@@ -404,7 +404,7 @@ impl Default for AppSettings {
             recent_filter_regex: String::new(),
             continue_mode: ContinuePlaybackMode::Ask,
             input_title_format: "$Z".to_owned(),
-            max_volume: 125,
+            max_volume: 200,
             remember_volume: true,
             default_volume: 100,
             audio_enabled: true,
