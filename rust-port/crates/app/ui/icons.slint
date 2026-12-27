@@ -1,0 +1,338 @@
+// Crisp 24x24 vector icon set for RustPlay (pure Slint Paths; zero font-glyph or emoji dependence).
+
+export component IconPlay inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 18px;
+    height: 18px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: root.tint;
+    commands: "M 7 4.5 L 20 12 L 7 19.5 Z";
+}
+
+export component IconPause inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 18px;
+    height: 18px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: root.tint;
+    commands: "M 6.5 4.5 L 10.5 4.5 L 10.5 19.5 L 6.5 19.5 Z M 13.5 4.5 L 17.5 4.5 L 17.5 19.5 L 13.5 19.5 Z";
+}
+
+export component IconReplay inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 18px;
+    height: 18px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.tint;
+    stroke-width: 2px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: "M 12 4.5 A 7.5 7.5 0 1 1 5.4 8.4 M 5 3.5 L 5 8.5 L 10 8.5";
+}
+
+export component IconStop inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 16px;
+    height: 16px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: root.tint;
+    commands: "M 6 6 L 18 6 L 18 18 L 6 18 Z";
+}
+
+export component IconPrev inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 16px;
+    height: 16px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: root.tint;
+    commands: "M 6 5 L 8.5 5 L 8.5 19 L 6 19 Z M 19 5 L 9.5 12 L 19 19 Z";
+}
+
+export component IconNext inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 16px;
+    height: 16px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: root.tint;
+    commands: "M 15.5 5 L 18 5 L 18 19 L 15.5 19 Z M 5 5 L 14.5 12 L 5 19 Z";
+}
+
+export component IconOpen inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 16px;
+    height: 16px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.tint;
+    stroke-width: 1.8px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: "M 3.5 7 A 1.5 1.5 0 0 1 5 5.5 L 9.5 5.5 L 11.5 8 L 19 8 A 1.5 1.5 0 0 1 20.5 9.5 L 20.5 17.5 A 1.5 1.5 0 0 1 19 19 L 5 19 A 1.5 1.5 0 0 1 3.5 17.5 Z";
+}
+
+export component IconRepeat inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 16px;
+    height: 16px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.tint;
+    stroke-width: 1.8px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: "M 17 3 L 20.5 6.5 L 17 10 M 4 11 L 4 8.5 A 2 2 0 0 1 6 6.5 L 20 6.5 M 7 21 L 3.5 17.5 L 7 14 M 20 13 L 20 15.5 A 2 2 0 0 1 18 17.5 L 4 17.5";
+}
+
+export component IconRepeatOne inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 16px;
+    height: 16px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.tint;
+    stroke-width: 1.8px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: "M 17 3 L 20.5 6.5 L 17 10 M 4 11 L 4 8.5 A 2 2 0 0 1 6 6.5 L 20 6.5 M 7 21 L 3.5 17.5 L 7 14 M 20 13 L 20 15.5 A 2 2 0 0 1 18 17.5 L 4 17.5 M 11.2 10.5 L 12.6 9.5 L 12.6 14.5";
+}
+
+export component IconShuffle inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 16px;
+    height: 16px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.tint;
+    stroke-width: 1.8px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: "M 16 3.5 L 20.5 3.5 L 20.5 8 M 16 20.5 L 20.5 20.5 L 20.5 16 M 3.5 18.5 L 9.5 12.5 M 14.5 9.5 L 20 4 M 3.5 5.5 L 20 20";
+}
+
+export component IconVolumeHigh inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 16px;
+    height: 16px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.tint;
+    stroke-width: 1.8px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: "M 4 9.5 L 7.8 9.5 L 12.5 5.5 L 12.5 18.5 L 7.8 14.5 L 4 14.5 Z M 16 9 A 4.2 4.2 0 0 1 16 15 M 18.5 6.2 A 8 8 0 0 1 18.5 17.8";
+}
+
+export component IconVolumeLow inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 16px;
+    height: 16px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.tint;
+    stroke-width: 1.8px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: "M 4 9.5 L 7.8 9.5 L 12.5 5.5 L 12.5 18.5 L 7.8 14.5 L 4 14.5 Z M 16 9 A 4.2 4.2 0 0 1 16 15";
+}
+
+export component IconVolumeMute inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 16px;
+    height: 16px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.tint;
+    stroke-width: 1.8px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: "M 4 9.5 L 7.8 9.5 L 12.5 5.5 L 12.5 18.5 L 7.8 14.5 L 4 14.5 Z M 16 9.5 L 21 14.5 M 21 9.5 L 16 14.5";
+}
+
+export component IconSpeed inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 15px;
+    height: 15px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.tint;
+    stroke-width: 1.8px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: "M 4.5 17.5 A 8.5 8.5 0 1 1 19.5 17.5 M 12 13.5 L 16.5 9 M 10.5 14 A 1.5 1.5 0 1 0 13.5 14 A 1.5 1.5 0 1 0 10.5 14";
+}
+
+export component IconZoom inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 15px;
+    height: 15px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.tint;
+    stroke-width: 1.8px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: "M 4.5 10.5 A 6 6 0 1 0 16.5 10.5 A 6 6 0 1 0 4.5 10.5 M 15 15 L 20 20 M 10.5 7.8 L 10.5 13.2 M 7.8 10.5 L 13.2 10.5";
+}
+
+export component IconPlaylist inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 16px;
+    height: 16px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.tint;
+    stroke-width: 1.8px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: "M 4 6.5 L 19.5 6.5 M 4 12 L 15 12 M 4 17.5 L 12.5 17.5 M 16.5 14.5 L 20.5 17 L 16.5 19.5 Z";
+}
+
+export component IconFullscreen inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 16px;
+    height: 16px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.tint;
+    stroke-width: 1.8px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: "M 4 9.5 L 4 4 L 9.5 4 M 14.5 4 L 20 4 L 20 9.5 M 20 14.5 L 20 20 L 14.5 20 M 9.5 20 L 4 20 L 4 14.5";
+}
+
+export component IconExitFullscreen inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 16px;
+    height: 16px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.tint;
+    stroke-width: 1.8px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: "M 9 4 L 9 9 L 4 9 M 20 9 L 15 9 L 15 4 M 15 20 L 15 15 L 20 15 M 4 15 L 9 15 L 9 20";
+}
+
+export component IconRecord inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 14px;
+    height: 14px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: root.tint;
+    commands: "M 6 12 A 6 6 0 1 0 18 12 A 6 6 0 1 0 6 12";
+}
+
+export component IconSnapshot inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 15px;
+    height: 15px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.tint;
+    stroke-width: 1.8px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: "M 3.5 8.5 A 1.5 1.5 0 0 1 5 7 L 7.8 7 L 9.4 4.5 L 14.6 4.5 L 16.2 7 L 19 7 A 1.5 1.5 0 0 1 20.5 8.5 L 20.5 18 A 1.5 1.5 0 0 1 19 19.5 L 5 19.5 A 1.5 1.5 0 0 1 3.5 18 Z M 8.5 13 A 3.5 3.5 0 1 0 15.5 13 A 3.5 3.5 0 1 0 8.5 13";
+}
+
+export component IconFrameNext inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 15px;
+    height: 15px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.tint;
+    stroke-width: 1.8px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: "M 4 5.5 L 14 12 L 4 18.5 Z M 18 5.5 L 18 18.5";
+}
+
+export component IconPlus inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 14px;
+    height: 14px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.tint;
+    stroke-width: 2px;
+    stroke-line-cap: round;
+    commands: "M 12 5 L 12 19 M 5 12 L 19 12";
+}
+
+export component IconTrash inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 14px;
+    height: 14px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.tint;
+    stroke-width: 1.8px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: "M 4.5 7 L 19.5 7 M 9 7 L 9 4.5 L 15 4.5 L 15 7 M 6.5 7 L 7.5 19.5 L 16.5 19.5 L 17.5 7";
+}
+
+export component IconSave inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 14px;
+    height: 14px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.tint;
+    stroke-width: 1.8px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: "M 5 4.5 L 16.5 4.5 L 19.5 7.5 L 19.5 19.5 L 5 19.5 Z M 8 4.5 L 8 9.5 L 15 9.5 L 15 4.5 M 8.5 19.5 L 8.5 13.5 L 15.5 13.5 L 15.5 19.5";
+}
+
+export component IconClose inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 12px;
+    height: 12px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.tint;
+    stroke-width: 2px;
+    stroke-line-cap: round;
+    commands: "M 6 6 L 18 18 M 18 6 L 6 18";
+}
+
+export component IconSearch inherits Path {
+    in property <color> tint: #f4f4f5;
+    width: 14px;
+    height: 14px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.tint;
+    stroke-width: 1.9px;
+    stroke-line-cap: round;
+    commands: "M 4.5 10.5 A 6 6 0 1 0 16.5 10.5 A 6 6 0 1 0 4.5 10.5 M 15 15 L 20 20";
+}

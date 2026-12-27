@@ -1,5 +1,14 @@
 import { Theme } from "theme.slint";
-import { RpButton, RpMenuRow, RpMenuTab, RpProgressSlider } from "widgets.slint";
+import {
+    RpButton, RpDivider, RpHeroButton, RpIconButton, RpMenuRow, RpMenuTab, RpPillButton,
+    RpProgressSlider,
+} from "widgets.slint";
+import {
+    IconExitFullscreen, IconFrameNext, IconFullscreen, IconNext, IconOpen, IconPause, IconPlay,
+    IconPlaylist, IconPlus, IconPrev, IconRecord, IconRepeat, IconRepeatOne, IconReplay, IconSave,
+    IconSearch, IconShuffle, IconSnapshot, IconSpeed, IconStop, IconTrash, IconVolumeHigh,
+    IconVolumeLow, IconVolumeMute, IconZoom,
+} from "icons.slint";
 import { DialogWindow, BookmarkRow, HotkeyRow, AllOptRow, SimpleRow, FilterToggle, EqBand } from "dialogs.slint";
 import { LineEdit, ScrollView, ComboBox } from "std-widgets.slint";
 
@@ -25,13 +34,14 @@ export struct MenuEntry {
 export component MenuPopup inherits Window {
     no-frame: true;
     background: Theme.bg-elevated;
-    preferred-width: 260px;
+    preferred-width: 270px;
     in property <[MenuEntry]> entries: [];
     callback item-clicked(string);
 
     Rectangle {
         border-width: 1px;
         border-color: Theme.border-strong;
+        border-radius: 6px;
         background: Theme.bg-elevated;
         ScrollView {
             VerticalLayout {
@@ -52,11 +62,12 @@ export component MenuPopup inherits Window {
 
 export component FullscreenController inherits Window {
     no-frame: true;
-    background: #141418e8;
+    background: #131317e8;
     preferred-width: 720px;
-    preferred-height: 76px;
+    preferred-height: 78px;
 
     in-out property <bool> is-playing: false;
+    in-out property <bool> playback-ended: false;
     in-out property <bool> is-muted: false;
     in-out property <bool> is-seekable: true;
     in-out property <float> position: 0.0;
@@ -67,6 +78,7 @@ export component FullscreenController inherits Window {
     in property <[float]> chapter-positions: [];
 
     callback play-pause-clicked;
+    callback replay-clicked;
     callback prev-clicked;
     callback stop-clicked;
     callback next-clicked;
@@ -79,31 +91,76 @@ export component FullscreenController inherits Window {
     Rectangle {
         border-width: 1px;
         border-color: Theme.border-strong;
-        border-radius: root.full-width ? 0px : 8px;
-        background: #141418e8;
+        border-radius: root.full-width ? 0px : 10px;
+        background: #131317e8;
 
         VerticalLayout {
-            padding: 8px;
+            padding-left: 14px;
+            padding-right: 14px;
+            padding-top: 8px;
+            padding-bottom: 8px;
             spacing: 4px;
 
-            RpProgressSlider {
-                value: root.position;
-                maximum: 1.0;
-                enabled: root.is-seekable;
-                chapter-positions: root.chapter-positions;
-                changed(p) => { root.seek-changed(p); }
-                dragged(p) => { root.seek-changed(p); }
+            HorizontalLayout {
+                spacing: 10px;
+                RpProgressSlider {
+                    horizontal-stretch: 1;
+                    value: root.position;
+                    maximum: 1.0;
+                    enabled: root.is-seekable;
+                    chapter-positions: root.chapter-positions;
+                    changed(p) => { root.seek-changed(p); }
+                    dragged(p) => { root.seek-changed(p); }
+                }
+                Text {
+                    text: root.time-text;
+                    color: #d4d4d8;
+                    font-size: 11px;
+                    font-weight: 500;
+                    vertical-alignment: center;
+                }
             }
 
             HorizontalLayout {
                 spacing: 6px;
-                RpButton { label: root.is-playing ? "Pause" : "Play"; primary: true; clicked => { root.play-pause-clicked(); } }
-                RpButton { label: "Prev"; clicked => { root.prev-clicked(); } }
-                RpButton { label: "Stop"; clicked => { root.stop-clicked(); } }
-                RpButton { label: "Next"; clicked => { root.next-clicked(); } }
-                Text { text: root.time-text; color: #f4f4f5; font-size: 12px; vertical-alignment: center; }
+                alignment: start;
+
+                f-prev := RpIconButton {
+                    hint: "Previous";
+                    clicked => { root.prev-clicked(); }
+                    IconPrev { tint: f-prev.fg; }
+                }
+                RpHeroButton {
+                    btn-size: 34px;
+                    clicked => {
+                        if root.playback-ended {
+                            root.replay-clicked();
+                        } else {
+                            root.play-pause-clicked();
+                        }
+                    }
+                    if root.is-playing: IconPause { tint: #ffffff; width: 16px; height: 16px; }
+                    if !root.is-playing && root.playback-ended: IconReplay { tint: #ffffff; width: 17px; height: 17px; }
+                    if !root.is-playing && !root.playback-ended: IconPlay { tint: #ffffff; width: 16px; height: 16px; }
+                }
+                f-stop := RpIconButton {
+                    clicked => { root.stop-clicked(); }
+                    IconStop { tint: f-stop.fg; }
+                }
+                f-next := RpIconButton {
+                    clicked => { root.next-clicked(); }
+                    IconNext { tint: f-next.fg; }
+                }
+
                 Rectangle { horizontal-stretch: 1; }
-                RpButton { label: root.is-muted ? "Unmute" : "Mute"; clicked => { root.mute-clicked(); } }
+
+                f-mute := RpIconButton {
+                    active: root.is-muted;
+                    clicked => { root.mute-clicked(); }
+                    if root.is-muted || root.volume <= 0.1: IconVolumeMute { tint: f-mute.fg; }
+                    if !root.is-muted && root.volume > 0.1 && root.volume < 55.0: IconVolumeLow { tint: f-mute.fg; }
+                    if !root.is-muted && root.volume >= 55.0: IconVolumeHigh { tint: f-mute.fg; }
+                }
                 RpProgressSlider {
                     width: 96px;
                     value: root.volume;
@@ -111,8 +168,11 @@ export component FullscreenController inherits Window {
                     changed(v) => { root.volume-changed(v); }
                     dragged(v) => { root.volume-changed(v); }
                 }
-                RpButton { label: root.full-width ? "Compact" : "Wide"; clicked => { root.toggle-width-clicked(); } }
-                RpButton { label: "Exit FS"; clicked => { root.exit-fullscreen-clicked(); } }
+                RpButton { label: root.full-width ? "Compact" : "Wide"; h-pad: 8px; clicked => { root.toggle-width-clicked(); } }
+                f-exit := RpIconButton {
+                    clicked => { root.exit-fullscreen-clicked(); }
+                    IconExitFullscreen { tint: f-exit.fg; }
+                }
             }
         }
     }
@@ -120,14 +180,17 @@ export component FullscreenController inherits Window {
 
 export component MainWindow inherits Window {
     title: root.window-title;
-    min-width: 640px;
-    min-height: 400px;
-    preferred-width: 980px;
-    preferred-height: 620px;
+    icon: @image-url("../assets/rustplay-logo.png");
+    min-width: 680px;
+    min-height: 420px;
+    preferred-width: 1024px;
+    preferred-height: 640px;
     background: Theme.bg-canvas;
 
     in property <string> window-title: "RustPlay";
     in property <bool> has-video: false;
+    in property <bool> playback-ended: false;
+    in property <string> ended-title: "";
     in property <bool> has-cover: false;
     in property <image> cover-art;
     in property <bool> is-playing: false;
@@ -137,13 +200,19 @@ export component MainWindow inherits Window {
     in property <bool> is-recording: false;
     in property <string> ab-label: "A-B";
     in property <string> loop-label: "Loop: Off";
+    in property <int> repeat-mode: 0; // 0 Off, 1 All, 2 One
     in property <bool> is-random: false;
     in-out property <float> position: 0.0;
     in-out property <float> volume: 100.0;
     in property <float> max-volume: 125.0;
     in property <string> time-text: "00:00 / 00:00";
-    in property <string> speed-text: "1.00x";
+    in property <string> speed-text: "1.00×";
+    in property <string> zoom-text: "Fit";
+    in property <bool> zoom-active: false;
     in property <string> status-text: "Ready";
+    in property <string> video-info-text: "";
+    in property <int> status-kind: 0; // 0 idle, 1 playing, 2 paused/buffering, 3 error
+    in-out property <string> hover-hint: "";
     in property <[float]> chapter-positions: [];
 
     // Layout toggles (F-032, F-042)
@@ -176,12 +245,14 @@ export component MainWindow inherits Window {
     callback layout-changed;
     callback open-clicked;
     callback play-pause-clicked;
+    callback replay-clicked;
     callback prev-clicked;
     callback stop-clicked;
     callback next-clicked;
     callback loop-clicked;
     callback random-clicked;
     callback speed-clicked;
+    callback zoom-clicked;
     callback time-clicked;
     callback time-double-clicked;
     callback seek-changed(float);
@@ -195,6 +266,7 @@ export component MainWindow inherits Window {
     callback next-frame-clicked;
     callback resume-accept;
     callback resume-dismiss;
+    callback text-input-focus-changed(bool);
     callback pl-search-changed(string);
     callback pl-sort-changed(int);
     callback pl-source-changed(int);
@@ -221,15 +293,15 @@ export component MainWindow inherits Window {
             background: Theme.bg-surface;
             HorizontalLayout {
                 alignment: start;
-                padding-left: 2px;
-                RpMenuTab { label: root.lbl-media; opened: root.opened-menu == "media"; clicked => { root.menu-clicked("media", 2); } }
-                RpMenuTab { label: root.lbl-playback; opened: root.opened-menu == "playback"; clicked => { root.menu-clicked("playback", 56); } }
-                RpMenuTab { label: root.lbl-audio; opened: root.opened-menu == "audio"; clicked => { root.menu-clicked("audio", 122); } }
-                RpMenuTab { label: root.lbl-video; opened: root.opened-menu == "video"; clicked => { root.menu-clicked("video", 174); } }
-                RpMenuTab { label: root.lbl-subtitle; opened: root.opened-menu == "subtitle"; clicked => { root.menu-clicked("subtitle", 224); } }
-                RpMenuTab { label: root.lbl-tools; opened: root.opened-menu == "tools"; clicked => { root.menu-clicked("tools", 286); } }
-                RpMenuTab { label: root.lbl-view; opened: root.opened-menu == "view"; clicked => { root.menu-clicked("view", 336); } }
-                RpMenuTab { label: root.lbl-help; opened: root.opened-menu == "help"; clicked => { root.menu-clicked("help", 384); } }
+                padding-left: 4px;
+                RpMenuTab { label: root.lbl-media; opened: root.opened-menu == "media"; clicked => { root.menu-clicked("media", 4); } }
+                RpMenuTab { label: root.lbl-playback; opened: root.opened-menu == "playback"; clicked => { root.menu-clicked("playback", 58); } }
+                RpMenuTab { label: root.lbl-audio; opened: root.opened-menu == "audio"; clicked => { root.menu-clicked("audio", 126); } }
+                RpMenuTab { label: root.lbl-video; opened: root.opened-menu == "video"; clicked => { root.menu-clicked("video", 178); } }
+                RpMenuTab { label: root.lbl-subtitle; opened: root.opened-menu == "subtitle"; clicked => { root.menu-clicked("subtitle", 230); } }
+                RpMenuTab { label: root.lbl-tools; opened: root.opened-menu == "tools"; clicked => { root.menu-clicked("tools", 294); } }
+                RpMenuTab { label: root.lbl-view; opened: root.opened-menu == "view"; clicked => { root.menu-clicked("view", 346); } }
+                RpMenuTab { label: root.lbl-help; opened: root.opened-menu == "help"; clicked => { root.menu-clicked("help", 394); } }
             }
             Rectangle { y: 27px; height: 1px; width: parent.width; background: Theme.border; }
         }
@@ -239,7 +311,9 @@ export component MainWindow inherits Window {
             height: 34px;
             background: Theme.bg-elevated;
             HorizontalLayout {
-                padding-left: 10px; padding-right: 10px; spacing: 8px;
+                padding-left: 12px;
+                padding-right: 12px;
+                spacing: 8px;
                 Text { text: root.resume-banner-text; color: Theme.text-primary; font-size: 12px; horizontal-stretch: 1; vertical-alignment: center; }
                 RpButton { label: "Continue"; primary: true; clicked => { root.resume-accept(); } }
                 RpButton { label: "Dismiss"; clicked => { root.resume-dismiss(); } }
@@ -247,99 +321,209 @@ export component MainWindow inherits Window {
             Rectangle { y: 33px; height: 1px; width: parent.width; background: Theme.border; }
         }
 
-        // Center area: Video Viewport (left, native HWND positioned here) + Optional Docked Playlist (right, 280px)
+        // Center area: Video Viewport + Optional Docked Playlist (296px)
         HorizontalLayout {
             vertical-stretch: 1;
             spacing: 0px;
 
-            // Idle / Cover Art canvas behind native Win32 child HWND
+            // Idle / Cover Art / Ended-Replay canvas behind native Win32 child HWND
             Rectangle {
                 horizontal-stretch: 1;
-                background: #0c0c0e;
-                if !root.has-video && !root.is-fullscreen: VerticalLayout {
+                background: #09090b;
+
+                // Ended / Replay card
+                if !root.has-video && (!root.is-fullscreen || root.playback-ended) && root.playback-ended: VerticalLayout {
                     alignment: center;
-                    spacing: 12px;
-                    if root.has-cover: Image {
-                        source: root.cover-art;
-                        width: 180px;
-                        height: 180px;
-                        image-fit: contain;
-                    }
-                    if !root.has-cover: Rectangle {
-                        width: 72px;
-                        height: 72px;
-                        border-radius: 16px;
-                        background: #1b1b1f;
-                        border-width: 2px;
-                        border-color: Theme.accent;
-                        Text {
-                            text: "▶";
-                            color: Theme.accent;
-                            font-size: 30px;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
+                    spacing: 14px;
+
+                    HorizontalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 76px;
+                            height: 76px;
+                            border-radius: 18px;
+                            background: #141418;
+                            border-width: 1.5px;
+                            border-color: Theme.accent;
+
+                            HorizontalLayout {
+                                alignment: center;
+                                VerticalLayout {
+                                    alignment: center;
+                                    IconReplay {
+                                        width: 34px;
+                                        height: 34px;
+                                        tint: Theme.accent;
+                                    }
+                                }
+                            }
                         }
                     }
-                    Text {
-                        text: "RustPlay";
-                        color: #e4e4e7;
-                        font-size: 18px;
-                        font-weight: 600;
-                        horizontal-alignment: center;
+
+                    VerticalLayout {
+                        spacing: 4px;
+                        Text {
+                            text: "Playback finished";
+                            color: #f4f4f5;
+                            font-size: 19px;
+                            font-weight: 600;
+                            horizontal-alignment: center;
+                        }
+                        if root.ended-title != "": Text {
+                            text: root.ended-title;
+                            color: #a1a1aa;
+                            font-size: 12px;
+                            horizontal-alignment: center;
+                            overflow: elide;
+                        }
                     }
-                    Text {
-                        text: "Drop media here or press Ctrl+O";
-                        color: #8a8a96;
-                        font-size: 12px;
-                        horizontal-alignment: center;
+
+                    HorizontalLayout {
+                        alignment: center;
+                        spacing: 10px;
+                        RpButton {
+                            label: "Replay";
+                            primary: true;
+                            h-pad: 18px;
+                            clicked => { root.replay-clicked(); }
+                        }
+                        RpButton {
+                            label: "Open Media";
+                            h-pad: 14px;
+                            clicked => { root.open-clicked(); }
+                        }
+                    }
+                }
+
+                // Idle / Audio cover art canvas
+                if !root.has-video && !root.is-fullscreen && !root.playback-ended: VerticalLayout {
+                    alignment: center;
+                    spacing: 14px;
+
+                    if root.has-cover: HorizontalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 188px;
+                            height: 188px;
+                            border-radius: 12px;
+                            border-width: 1px;
+                            border-color: Theme.border-strong;
+                            clip: true;
+                            Image {
+                                source: root.cover-art;
+                                width: 188px;
+                                height: 188px;
+                                image-fit: contain;
+                            }
+                        }
+                    }
+
+                    if !root.has-cover: HorizontalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../assets/rustplay-logo.png");
+                            width: 112px;
+                            height: 112px;
+                            image-fit: contain;
+                        }
+                    }
+
+                    VerticalLayout {
+                        spacing: 4px;
+                        Text {
+                            text: "RustPlay";
+                            color: #f4f4f5;
+                            font-size: 20px;
+                            font-weight: 600;
+                            horizontal-alignment: center;
+                        }
+                        Text {
+                            text: "Drop a video or audio file here, or press Ctrl+O";
+                            color: #8f8f9c;
+                            font-size: 12px;
+                            horizontal-alignment: center;
+                        }
+                    }
+
+                    HorizontalLayout {
+                        alignment: center;
+                        RpButton {
+                            label: "Open Media";
+                            primary: true;
+                            h-pad: 18px;
+                            clicked => { root.open-clicked(); }
+                        }
                     }
                 }
             }
 
-            // Docked Playlist Drawer (F-032..F-040)
+            // Docked Playlist Drawer (F-032..F-040, 296px logical)
             if root.playlist-visible && !root.is-fullscreen && !root.minimal-view: Rectangle {
-                width: 290px;
+                width: 296px;
                 background: Theme.bg-surface;
                 Rectangle { x: 0; y: 0; width: 1px; height: parent.height; background: Theme.border; }
                 VerticalLayout {
-                    padding: 8px;
-                    spacing: 6px;
+                    padding: 10px;
+                    spacing: 8px;
+
                     HorizontalLayout {
                         spacing: 4px;
-                        RpButton { label: "Queue"; active: root.pl-source == 0; clicked => { root.pl-source-changed(0); } }
-                        RpButton { label: "Library"; active: root.pl-source == 1; clicked => { root.pl-source-changed(1); } }
-                        RpButton { label: "LAN"; active: root.pl-source == 2; clicked => { root.pl-source-changed(2); } }
+                        RpButton { label: "Queue"; horizontal-stretch: 1; active: root.pl-source == 0; h-pad: 8px; clicked => { root.pl-source-changed(0); } }
+                        RpButton { label: "Library"; horizontal-stretch: 1; active: root.pl-source == 1; h-pad: 8px; clicked => { root.pl-source-changed(1); } }
+                        RpButton { label: "LAN"; horizontal-stretch: 1; active: root.pl-source == 2; h-pad: 8px; clicked => { root.pl-source-changed(2); } }
                     }
-                    LineEdit {
-                        text <=> root.pl-search;
-                        placeholder-text: "Filter playlist...";
-                        edited(t) => { root.pl-search-changed(t); }
-                    }
+
                     HorizontalLayout {
-                        spacing: 4px;
-                        ComboBox {
+                        spacing: 6px;
+                        Rectangle {
+                            width: 22px;
+                            IconSearch {
+                                x: 4px;
+                                y: (parent.height - self.height) / 2;
+                                tint: Theme.text-muted;
+                            }
+                        }
+                        LineEdit {
                             horizontal-stretch: 1;
-                            model: ["Title", "Duration", "Artist", "Genre", "Album", "Track #", "Desc", "URI", "ID", "Rating", "Cover", "Disc #", "Date"];
-                            current-index <=> root.pl-sort-col;
-                            selected(s) => { root.pl-sort-changed(self.current-index); }
+                            text <=> root.pl-search;
+                            placeholder-text: "Filter playlist...";
+                            edited(t) => { root.pl-search-changed(t); }
+                            changed has-focus => { root.text-input-focus-changed(self.has-focus); }
                         }
                     }
+
+                    ComboBox {
+                        model: ["Title", "Duration", "Artist", "Genre", "Album", "Track #", "Desc", "URI", "ID", "Rating", "Cover", "Disc #", "Date"];
+                        current-index <=> root.pl-sort-col;
+                        selected(s) => { root.pl-sort-changed(self.current-index); }
+                    }
+
                     ScrollView {
                         vertical-stretch: 1;
                         VerticalLayout {
                             spacing: 2px;
                             for r in root.pl-rows: Rectangle {
-                                height: 34px;
-                                border-radius: 3px;
-                                background: r.is-current ? Theme.bg-active : (pr-ta.has-hover ? Theme.bg-hover : transparent);
+                                height: 38px;
+                                border-radius: 5px;
+                                background: r.is-current ? Theme.accent-soft : (pr-ta.has-hover ? Theme.bg-hover : transparent);
+                                if r.is-current: Rectangle {
+                                    x: 0;
+                                    y: 7px;
+                                    width: 3px;
+                                    height: parent.height - 14px;
+                                    border-radius: 1.5px;
+                                    background: Theme.accent;
+                                }
                                 HorizontalLayout {
-                                    padding-left: 6px; padding-right: 4px; spacing: 4px;
+                                    padding-left: 10px;
+                                    padding-right: 4px;
+                                    spacing: 6px;
                                     VerticalLayout {
                                         horizontal-stretch: 1;
                                         alignment: center;
                                         Text {
                                             text: r.title;
-                                            color: r.is-current ? Theme.accent : Theme.text-primary;
+                                            color: r.is-current ? Theme.accent-hover : Theme.text-primary;
                                             font-size: 12px;
                                             font-weight: r.is-current ? 600 : 400;
                                             overflow: elide;
@@ -352,7 +536,13 @@ export component MainWindow inherits Window {
                                         }
                                     }
                                     Text { text: r.duration; color: Theme.text-secondary; font-size: 10px; vertical-alignment: center; }
-                                    RpButton { label: "×"; h-pad: 6px; clicked => { root.pl-item-remove(r.index); } }
+                                    pl-rm := RpIconButton {
+                                        btn-size: 26px;
+                                        hint: "Remove from playlist";
+                                        clicked => { root.pl-item-remove(r.index); }
+                                        hovered(h) => { root.hover-hint = h; }
+                                        IconTrash { width: 13px; height: 13px; tint: pl-rm.fg; }
+                                    }
                                 }
                                 pr-ta := TouchArea {
                                     double-clicked => { root.pl-item-double-clicked(r.index); }
@@ -360,43 +550,95 @@ export component MainWindow inherits Window {
                             }
                         }
                     }
+
                     HorizontalLayout {
                         spacing: 4px;
-                        RpButton { label: "Add"; clicked => { root.open-clicked(); } }
-                        RpButton { label: "Import"; clicked => { root.pl-import(); } }
-                        RpButton { label: "Save"; clicked => { root.pl-export(); } }
-                        RpButton { label: "Clear"; clicked => { root.pl-clear(); } }
+                        alignment: space-between;
+                        pl-add := RpPillButton {
+                            label: "Add";
+                            clicked => { root.open-clicked(); }
+                            IconPlus { width: 12px; height: 12px; tint: pl-add.fg; }
+                        }
+                        pl-imp := RpPillButton {
+                            label: "Import";
+                            clicked => { root.pl-import(); }
+                            IconOpen { width: 13px; height: 13px; tint: pl-imp.fg; }
+                        }
+                        pl-sav := RpPillButton {
+                            label: "Save";
+                            clicked => { root.pl-export(); }
+                            IconSave { width: 13px; height: 13px; tint: pl-sav.fg; }
+                        }
+                        pl-clr := RpIconButton {
+                            btn-size: 30px;
+                            hint: "Clear playlist";
+                            clicked => { root.pl-clear(); }
+                            hovered(h) => { root.hover-hint = h; }
+                            IconTrash { tint: pl-clr.fg; }
+                        }
                     }
                 }
             }
         }
 
-        // Optional Advanced Controls bar (36px logical)
+        // Optional Advanced Controls bar (38px logical)
         if !root.is-fullscreen && !root.minimal-view && root.adv-controls-visible: Rectangle {
-            height: 36px;
+            height: 38px;
             background: Theme.bg-surface;
             Rectangle { x: 0; y: 0; width: parent.width; height: 1px; background: Theme.border; }
             HorizontalLayout {
-                padding-left: 10px; padding-right: 10px; spacing: 6px; alignment: start;
-                RpButton { label: root.is-recording ? "■ Stop Rec" : "● Record"; active: root.is-recording; clicked => { root.record-clicked(); } }
-                RpButton { label: root.ab-label; clicked => { root.ab-loop-clicked(); } }
-                RpButton { label: "Frame"; clicked => { root.next-frame-clicked(); } }
-                RpButton { label: "Snapshot"; clicked => { root.snapshot-clicked(); } }
+                padding-left: 12px;
+                padding-right: 12px;
+                spacing: 8px;
+                alignment: start;
+
+                adv-rec := RpPillButton {
+                    label: root.is-recording ? "Stop Rec" : "Record";
+                    active: root.is-recording;
+                    hint: "Record stream (Shift+R)";
+                    clicked => { root.record-clicked(); }
+                    hovered(h) => { root.hover-hint = h; }
+                    IconRecord { tint: root.is-recording ? Theme.danger : adv-rec.fg; }
+                }
+                RpPillButton {
+                    label: root.ab-label;
+                    hint: "A-B Loop (Shift+L)";
+                    clicked => { root.ab-loop-clicked(); }
+                    hovered(h) => { root.hover-hint = h; }
+                }
+                adv-frm := RpPillButton {
+                    label: "Frame";
+                    hint: "Next frame (E)";
+                    clicked => { root.next-frame-clicked(); }
+                    hovered(h) => { root.hover-hint = h; }
+                    IconFrameNext { tint: adv-frm.fg; }
+                }
+                adv-snp := RpPillButton {
+                    label: "Snapshot";
+                    hint: "Take snapshot (Shift+S)";
+                    clicked => { root.snapshot-clicked(); }
+                    hovered(h) => { root.hover-hint = h; }
+                    IconSnapshot { tint: adv-snp.fg; }
+                }
             }
         }
 
-        // Bottom Controls Bar (72px logical)
+        // Bottom Controls Deck (82px logical)
         if !root.is-fullscreen && !root.minimal-view: Rectangle {
-            height: 72px;
+            height: 82px;
             background: Theme.bg-surface;
             Rectangle { x: 0; y: 0; width: parent.width; height: 1px; background: Theme.border; }
 
             VerticalLayout {
-                padding-left: 10px; padding-right: 10px; padding-top: 6px; padding-bottom: 6px;
-                spacing: 4px;
+                padding-left: 14px;
+                padding-right: 14px;
+                padding-top: 8px;
+                padding-bottom: 8px;
+                spacing: 6px;
 
+                // Row 1: Full-width seek bar + clickable time readout
                 HorizontalLayout {
-                    spacing: 8px;
+                    spacing: 10px;
                     RpProgressSlider {
                         horizontal-stretch: 1;
                         value: root.position;
@@ -407,11 +649,12 @@ export component MainWindow inherits Window {
                         dragged(p) => { root.seek-changed(p); }
                     }
                     Rectangle {
-                        min-width: 92px;
+                        min-width: 96px;
                         Text {
                             text: root.time-text;
                             color: Theme.text-secondary;
                             font-size: 11px;
+                            font-weight: 500;
                             vertical-alignment: center;
                             horizontal-alignment: right;
                         }
@@ -423,40 +666,236 @@ export component MainWindow inherits Window {
                     }
                 }
 
+                // Row 2: Vector icon transport deck
                 HorizontalLayout {
-                    spacing: 5px;
-                    RpButton { label: "Open"; clicked => { root.open-clicked(); } }
-                    RpButton { label: root.is-playing ? "Pause" : "Play"; primary: true; clicked => { root.play-pause-clicked(); } }
-                    RpButton { label: "Prev"; h-pad: 8px; clicked => { root.prev-clicked(); } }
-                    RpButton { label: "Stop"; h-pad: 8px; clicked => { root.stop-clicked(); } }
-                    RpButton { label: "Next"; h-pad: 8px; clicked => { root.next-clicked(); } }
-                    RpButton { label: root.loop-label; h-pad: 8px; clicked => { root.loop-clicked(); } }
-                    RpButton { label: root.is-random ? "Rnd*" : "Rnd"; active: root.is-random; h-pad: 8px; clicked => { root.random-clicked(); } }
-                    Rectangle { horizontal-stretch: 1; }
-                    RpButton { label: root.speed-text; h-pad: 8px; clicked => { root.speed-clicked(); } }
-                    RpButton { label: root.is-muted ? "Muted" : "Vol"; h-pad: 8px; clicked => { root.mute-clicked(); } }
-                    RpProgressSlider {
-                        width: 90px;
-                        value: root.volume;
-                        maximum: root.max-volume;
-                        changed(v) => { root.volume-changed(v); }
-                        dragged(v) => { root.volume-changed(v); }
+                    spacing: 6px;
+                    alignment: start;
+
+                    // Left cluster: File + Transport + Playback Modes
+                    VerticalLayout {
+                        alignment: center;
+                        btn-open := RpIconButton {
+                            hint: "Open media (Ctrl+O)";
+                            clicked => { root.open-clicked(); }
+                            hovered(h) => { root.hover-hint = h; }
+                            IconOpen { tint: btn-open.fg; }
+                        }
                     }
-                    RpButton { label: "List"; active: root.playlist-visible; h-pad: 8px; clicked => { root.playlist-toggle-clicked(); } }
-                    RpButton { label: "FS"; h-pad: 8px; clicked => { root.fullscreen-clicked(); } }
+
+                    VerticalLayout { alignment: center; RpDivider { } }
+
+                    VerticalLayout {
+                        alignment: center;
+                        btn-prev := RpIconButton {
+                            hint: "Previous track (P)";
+                            clicked => { root.prev-clicked(); }
+                            hovered(h) => { root.hover-hint = h; }
+                            IconPrev { tint: btn-prev.fg; }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        RpHeroButton {
+                            btn-size: 38px;
+                            hint: root.is-playing ? "Pause (Space)" : (root.playback-ended ? "Replay (Space)" : "Play (Space)");
+                            clicked => {
+                                if root.playback-ended {
+                                    root.replay-clicked();
+                                } else {
+                                    root.play-pause-clicked();
+                                }
+                            }
+                            hovered(h) => { root.hover-hint = h; }
+                            if root.is-playing: IconPause { tint: #ffffff; width: 18px; height: 18px; }
+                            if !root.is-playing && root.playback-ended: IconReplay { tint: #ffffff; width: 19px; height: 19px; }
+                            if !root.is-playing && !root.playback-ended: Rectangle {
+                                width: 18px;
+                                height: 18px;
+                                IconPlay { tint: #ffffff; width: 18px; height: 18px; x: 1.5px; y: 0px; }
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        btn-stop := RpIconButton {
+                            hint: "Stop (S)";
+                            clicked => { root.stop-clicked(); }
+                            hovered(h) => { root.hover-hint = h; }
+                            IconStop { tint: btn-stop.fg; }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        btn-next := RpIconButton {
+                            hint: "Next track (N)";
+                            clicked => { root.next-clicked(); }
+                            hovered(h) => { root.hover-hint = h; }
+                            IconNext { tint: btn-next.fg; }
+                        }
+                    }
+
+                    VerticalLayout { alignment: center; RpDivider { } }
+
+                    VerticalLayout {
+                        alignment: center;
+                        btn-loop := RpIconButton {
+                            active: root.repeat-mode != 0;
+                            hint: root.loop-label + " (L)";
+                            clicked => { root.loop-clicked(); }
+                            hovered(h) => { root.hover-hint = h; }
+                            if root.repeat-mode == 2: IconRepeatOne { tint: btn-loop.fg; }
+                            if root.repeat-mode != 2: IconRepeat { tint: btn-loop.fg; }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        btn-rnd := RpIconButton {
+                            active: root.is-random;
+                            hint: root.is-random ? "Shuffle: On (R)" : "Shuffle: Off (R)";
+                            clicked => { root.random-clicked(); }
+                            hovered(h) => { root.hover-hint = h; }
+                            IconShuffle { tint: btn-rnd.fg; }
+                        }
+                    }
+
+                    // Spacer
+                    Rectangle { horizontal-stretch: 1; }
+
+                    // Right cluster: Speed, Zoom, Volume, Playlist, Fullscreen
+                    VerticalLayout {
+                        alignment: center;
+                        btn-spd := RpPillButton {
+                            label: root.speed-text;
+                            active: root.speed-text != "1.00×";
+                            hint: "Playback speed (+/- to adjust, = to reset)";
+                            clicked => { root.speed-clicked(); }
+                            hovered(h) => { root.hover-hint = h; }
+                            IconSpeed { tint: btn-spd.fg; }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        btn-zoom := RpPillButton {
+                            label: root.zoom-text;
+                            active: root.zoom-active;
+                            hint: "Cycle video zoom (Z / Shift+Z, O to Fit, Alt+O / Alt+Shift+O)";
+                            clicked => { root.zoom-clicked(); }
+                            hovered(h) => { root.hover-hint = h; }
+                            IconZoom { tint: btn-zoom.fg; }
+                        }
+                    }
+
+                    VerticalLayout { alignment: center; RpDivider { } }
+
+                    VerticalLayout {
+                        alignment: center;
+                        btn-mute := RpIconButton {
+                            active: root.is-muted;
+                            hint: root.is-muted ? "Unmute (M)" : "Mute (M)";
+                            clicked => { root.mute-clicked(); }
+                            hovered(h) => { root.hover-hint = h; }
+                            if root.is-muted || root.volume <= 0.1: IconVolumeMute { tint: btn-mute.fg; }
+                            if !root.is-muted && root.volume > 0.1 && root.volume < 55.0: IconVolumeLow { tint: btn-mute.fg; }
+                            if !root.is-muted && root.volume >= 55.0: IconVolumeHigh { tint: btn-mute.fg; }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        RpProgressSlider {
+                            width: 82px;
+                            value: root.volume;
+                            maximum: root.max-volume;
+                            changed(v) => { root.volume-changed(v); }
+                            dragged(v) => { root.volume-changed(v); }
+                        }
+                    }
+
+                    Text {
+                        width: 34px;
+                        text: root.is-muted ? "0%" : Math.round(root.volume) + "%";
+                        color: Theme.text-muted;
+                        font-size: 10px;
+                        vertical-alignment: center;
+                        horizontal-alignment: right;
+                    }
+
+                    VerticalLayout { alignment: center; RpDivider { } }
+
+                    VerticalLayout {
+                        alignment: center;
+                        btn-pl := RpIconButton {
+                            active: root.playlist-visible;
+                            hint: "Toggle playlist (Ctrl+L)";
+                            clicked => { root.playlist-toggle-clicked(); }
+                            hovered(h) => { root.hover-hint = h; }
+                            IconPlaylist { tint: btn-pl.fg; }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        btn-fs := RpIconButton {
+                            hint: "Fullscreen (F / F11)";
+                            clicked => { root.fullscreen-clicked(); }
+                            hovered(h) => { root.hover-hint = h; }
+                            IconFullscreen { tint: btn-fs.fg; }
+                        }
+                    }
                 }
             }
         }
 
-        // Status bar (22px logical)
+        // Status bar (24px logical)
         if !root.is-fullscreen && !root.minimal-view && root.status-bar-visible: Rectangle {
-            height: 22px;
+            height: 24px;
             background: Theme.bg-elevated;
             Rectangle { x: 0; y: 0; width: parent.width; height: 1px; background: Theme.border; }
             HorizontalLayout {
-                padding-left: 8px; padding-right: 8px; spacing: 12px;
-                Text { text: root.status-text; color: Theme.text-secondary; font-size: 11px; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; }
-                Text { text: root.speed-text; color: Theme.text-muted; font-size: 11px; vertical-alignment: center; }
+                padding-left: 10px;
+                padding-right: 10px;
+                spacing: 8px;
+
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 7px;
+                        height: 7px;
+                        border-radius: 3.5px;
+                        background: root.status-kind == 1 ? Theme.success
+                            : root.status-kind == 2 ? Theme.accent
+                            : root.status-kind == 3 ? Theme.danger
+                            : Theme.text-muted;
+                    }
+                }
+
+                Text {
+                    text: root.hover-hint != "" ? root.hover-hint : root.status-text;
+                    color: root.hover-hint != "" ? Theme.text-primary : Theme.text-secondary;
+                    font-size: 11px;
+                    horizontal-stretch: 1;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                if root.video-info-text != "": Text {
+                    text: root.video-info-text;
+                    color: Theme.text-muted;
+                    font-size: 11px;
+                    vertical-alignment: center;
+                }
+
+                Text {
+                    text: root.speed-text;
+                    color: Theme.text-muted;
+                    font-size: 11px;
+                    vertical-alignment: center;
+                }
             }
         }
     }

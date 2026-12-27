@@ -18,6 +18,7 @@ New-Item -ItemType Directory -Force -Path $Stage | Out-Null
 
 # Core executable + libVLC runtime
 Copy-Item -Path $ExePath -Destination (Join-Path $Stage 'rustplay.exe')
+Copy-Item -Path (Join-Path $RustPort 'crates\app\assets\rustplay.ico') -Destination (Join-Path $Stage 'rustplay.ico')
 Copy-Item -Path (Join-Path $VlcWin64 'libvlc.dll') -Destination $Stage
 Copy-Item -Path (Join-Path $VlcWin64 'libvlccore.dll') -Destination $Stage
 

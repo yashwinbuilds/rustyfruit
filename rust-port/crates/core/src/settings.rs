@@ -389,7 +389,7 @@ impl Default for AppSettings {
             language: Language::En,
             theme: ThemeMode::Dark,
             embed_video: true,
-            auto_resize_video: true,
+            auto_resize_video: false,
             show_fsc: true,
             mouse_hide_timeout_ms: 1000,
             systray_enabled: true,

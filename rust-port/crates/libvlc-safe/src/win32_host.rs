@@ -8,9 +8,10 @@ use std::sync::{Arc, Mutex, OnceLock};
 use crossbeam_channel::{Receiver, Sender, bounded};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows_sys::Win32::Foundation::{GetLastError, HWND, LPARAM, LRESULT, RECT, WPARAM};
+use windows_sys::Win32::Graphics::Dwm::{DWM_BB_ENABLE, DWM_BLURBEHIND, DwmEnableBlurBehindWindow};
 use windows_sys::Win32::Graphics::Gdi::{
-    BLACK_BRUSH, FillRect, GetMonitorInfoW, GetStockObject, HBRUSH, MONITOR_DEFAULTTONEAREST,
-    MONITORINFO, MonitorFromWindow,
+    BLACK_BRUSH, BeginPaint, EndPaint, FillRect, GetMonitorInfoW, GetStockObject, HBRUSH,
+    MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow, PAINTSTRUCT,
 };
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::HiDpi::GetDpiForWindow;
@@ -26,9 +27,9 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, SendMessageTimeoutW, SetForegroundWindow, SetParent,
     SetWindowLongPtrW, SetWindowPlacement, SetWindowPos, SetWindowTextW, ShowWindow, SMTO_NORMAL,
     WINDOWPLACEMENT, WM_COMMAND, WM_DROPFILES, WM_ERASEBKGND, WM_KEYDOWN, WM_LBUTTONDBLCLK,
-    WM_LBUTTONDOWN, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCDESTROY, WM_RBUTTONUP, WM_SYSKEYDOWN,
-    WNDCLASSW, WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-    WS_POPUP, WS_VISIBLE,
+    WM_LBUTTONDOWN, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCDESTROY, WM_PAINT, WM_RBUTTONUP,
+    WM_SYSCHAR, WM_SYSKEYDOWN, WNDCLASSW, WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS,
+    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP, WS_VISIBLE,
 };
 
 use crate::error::VlcError;
@@ -154,6 +155,17 @@ unsafe extern "system" fn video_host_wndproc(
             }
             1
         }
+        WM_PAINT => {
+            unsafe {
+                let mut ps: PAINTSTRUCT = std::mem::zeroed();
+                let hdc = BeginPaint(hwnd, &mut ps);
+                if !hdc.is_null() {
+                    FillRect(hdc, &ps.rcPaint, GetStockObject(BLACK_BRUSH) as HBRUSH);
+                }
+                EndPaint(hwnd, &ps);
+            }
+            0
+        }
         WM_LBUTTONDOWN => {
             emit(hwnd, HostEvent::Click);
             0
@@ -209,6 +221,25 @@ unsafe extern "system" fn parent_subclass_wndproc(
             unsafe {
                 RemoveWindowSubclass(hwnd, Some(parent_subclass_wndproc), uid_subclass);
                 return DefSubclassProc(hwnd, msg, wparam, lparam);
+            }
+        }
+        WM_KEYDOWN | WM_SYSKEYDOWN => {
+            let vk = (wparam & 0xffff) as u16;
+            let (ctrl, shift, alt) = key_modifiers();
+            // Never intercept OS window-management shortcuts (Alt+F4, Alt+Tab, Alt+Space).
+            let is_os_sys = alt && matches!(vk, 0x73 | 0x09 | 0x20);
+            if !is_os_sys {
+                emit_ptr(st_ptr, HostEvent::KeyDown { vk, ctrl, shift, alt });
+                if msg == WM_SYSKEYDOWN {
+                    return 0;
+                }
+            }
+        }
+        WM_SYSCHAR => {
+            // Suppress Windows beep on handled Alt+<key> shortcuts; keep Alt+Space system menu.
+            let ch = (wparam & 0xffff) as u16;
+            if ch != 0x20 {
+                return 0;
             }
         }
         WM_APPCOMMAND => {
@@ -338,6 +369,19 @@ impl VideoHost {
         let parent = extract_hwnd(parent_window)?;
 
         unsafe {
+            // Slint's winit backend creates every Windows window with `with_transparent(true)`,
+            // which calls `DwmEnableBlurBehindWindow` with an empty region. Under DWM, GDI
+            // `BLACK_BRUSH` pixels (alpha 0x00) in the video host pillarbox become fully
+            // transparent glass exposing windows behind RustPlay. Disable blur-behind on the
+            // opaque main window so the entire client area and child video host composite solidly.
+            let bb = DWM_BLURBEHIND {
+                dwFlags: DWM_BB_ENABLE,
+                fEnable: 0,
+                hRgnBlur: std::ptr::null_mut(),
+                fTransitionOnMaximized: 0,
+            };
+            let _ = DwmEnableBlurBehindWindow(parent, &bb);
+
             let style = GetWindowLongPtrW(parent, GWL_STYLE);
             if (style & WS_CLIPCHILDREN as isize) == 0 {
                 SetWindowLongPtrW(parent, GWL_STYLE, style | WS_CLIPCHILDREN as isize);

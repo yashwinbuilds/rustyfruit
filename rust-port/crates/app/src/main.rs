@@ -146,6 +146,14 @@ fn wire_ui_callbacks(ui: &MainWindow, ui_weak: &slint::Weak<MainWindow>, st_rc: 
 
     let sr = Rc::clone(st_rc);
     let uw = ui_weak.clone();
+    ui.on_replay_clicked(move || {
+        if let Some(u) = uw.upgrade() {
+            sr.borrow_mut().action_replay(&u);
+        }
+    });
+
+    let sr = Rc::clone(st_rc);
+    let uw = ui_weak.clone();
     ui.on_prev_clicked(move || {
         if let Some(u) = uw.upgrade() {
             sr.borrow_mut().action_prev(&u);
@@ -153,13 +161,18 @@ fn wire_ui_callbacks(ui: &MainWindow, ui_weak: &slint::Weak<MainWindow>, st_rc: 
     });
 
     let sr = Rc::clone(st_rc);
-    ui.on_stop_clicked(move || sr.borrow().player.stop());
+    let uw = ui_weak.clone();
+    ui.on_stop_clicked(move || {
+        if let Some(u) = uw.upgrade() {
+            sr.borrow_mut().action_stop(&u);
+        }
+    });
 
     let sr = Rc::clone(st_rc);
     let uw = ui_weak.clone();
     ui.on_next_clicked(move || {
         if let Some(u) = uw.upgrade() {
-            sr.borrow_mut().action_next(&u, true);
+            let _ = sr.borrow_mut().action_next(&u, true);
         }
     });
 
@@ -169,7 +182,7 @@ fn wire_ui_callbacks(ui: &MainWindow, ui_weak: &slint::Weak<MainWindow>, st_rc: 
         if let Some(u) = uw.upgrade() {
             let mut st = sr.borrow_mut();
             st.playlist.repeat = st.playlist.repeat.cycle();
-            u.set_loop_label(st.playlist.repeat.label().into());
+            st.sync_repeat_ui(&u);
         }
     });
 
@@ -191,7 +204,22 @@ fn wire_ui_callbacks(ui: &MainWindow, ui_weak: &slint::Weak<MainWindow>, st_rc: 
             let cur = st.player.rate();
             let next = if (cur - 1.0).abs() < 0.05 { 1.5 } else if (cur - 1.5).abs() < 0.05 { 2.0 } else { 1.0 };
             let _ = st.player.set_rate(next);
-            u.set_speed_text(format!("{next:.2}x").into());
+            u.set_speed_text(format!("{next:.2}×").into());
+        }
+    });
+
+    let sr = Rc::clone(st_rc);
+    let uw = ui_weak.clone();
+    ui.on_zoom_clicked(move || {
+        if let Some(u) = uw.upgrade() {
+            sr.borrow_mut().cycle_zoom(&u, true);
+        }
+    });
+
+    let sr = Rc::clone(st_rc);
+    ui.on_text_input_focus_changed(move |focused| {
+        if let Ok(mut st) = sr.try_borrow_mut() {
+            st.text_input_focused = focused;
         }
     });
 
@@ -234,6 +262,9 @@ fn wire_ui_callbacks(ui: &MainWindow, ui_weak: &slint::Weak<MainWindow>, st_rc: 
         if let Some(u) = uw.upgrade() {
             let mut st = sr.borrow_mut();
             st.settings.window.playlist_visible = !st.settings.window.playlist_visible;
+            if !st.settings.window.playlist_visible {
+                st.text_input_focused = false;
+            }
             u.set_playlist_visible(st.settings.window.playlist_visible);
             st.update_video_layout(&u);
             st.persist_all();
@@ -543,6 +574,8 @@ fn main() -> Result<()> {
                     event_count: 0,
                     error_count: 0,
                     ended: false,
+                    had_media_activity: false,
+                    text_input_focused: false,
                     equalizer: None,
                 }));
 
@@ -598,16 +631,20 @@ fn main() -> Result<()> {
                             let mut st = sr.borrow_mut();
                             st.drain_all(&u, &uw, &sr);
                             println!(
-                                "SMOKE_SUMMARY events={} errors={} ended={} has_vout={} video_size={:?} time_ms={} len_ms={} is_fs={} fsc_visible={} logs={} modules={}",
+                                "SMOKE_SUMMARY events={} errors={} ended={} playback_ended={} host_has_vout={} has_vout={} video_size={:?} scale={:.2} time_ms={} len_ms={} is_fs={} fsc_visible={} status={:?} logs={} modules={}",
                                 st.event_count,
                                 st.error_count,
                                 st.ended,
+                                u.get_playback_ended(),
+                                st.has_vout,
                                 st.player.has_vout(),
                                 st.player.get_video_size(),
+                                st.player.scale(),
                                 st.player.get_time_ms(),
                                 st.player.get_length_ms(),
                                 st.host.is_fullscreen(),
                                 st.fsc_visible,
+                                u.get_status_text().as_str(),
                                 st.logs.len(),
                                 st.list_modules_rows().len(),
                             );

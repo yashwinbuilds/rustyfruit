@@ -22,7 +22,7 @@ use rustplay_core::mrl::{is_playlist_ext, is_subtitle_ext};
 use rustplay_core::playback::{
     AbLoop, AbLoopStep, Bookmark, ContinuePlaybackMode, SyncBookmarks, should_save_resume_position,
 };
-use rustplay_core::playlist::{Playlist, PlaylistItem, parse_m3u, scan_folder};
+use rustplay_core::playlist::{Playlist, PlaylistItem, RepeatMode, parse_m3u, scan_folder};
 use rustplay_core::settings::{
     AppSettings, ThemeMode, build_libvlc_args, build_media_fx_options,
 };
@@ -98,6 +98,8 @@ pub struct AppState {
     pub event_count: u64,
     pub error_count: u64,
     pub ended: bool,
+    pub had_media_activity: bool,
+    pub text_input_focused: bool,
     pub equalizer: Option<Equalizer>,
 }
 
@@ -146,11 +148,11 @@ impl AppState {
         let bot_logical = if fs || min_v {
             0.0
         } else {
-            72.0 + if self.settings.window.adv_controls_visible { 36.0 } else { 0.0 }
-                + if self.settings.window.status_bar_visible { 22.0 } else { 0.0 }
+            82.0 + if self.settings.window.adv_controls_visible { 38.0 } else { 0.0 }
+                + if self.settings.window.status_bar_visible { 24.0 } else { 0.0 }
         };
         let right_logical = if !fs && !min_v && self.settings.window.playlist_visible {
-            290.0
+            296.0
         } else {
             0.0
         };
@@ -158,12 +160,12 @@ impl AppState {
         let y = (top_logical * scale).round() as i32;
         let w = (cw - (right_logical * scale).round() as i32).max(1);
         let h = (ch - y - (bot_logical * scale).round() as i32).max(1);
-        let show = (self.has_vout || fs) && !self.host.is_wallpaper();
+        let show = self.has_vout && !self.host.is_wallpaper();
         self.host.set_bounds(x, y, w, h, show);
 
         if let Some(ref fsc) = self.fsc {
             let fsc_w = (720.0 * scale).round() as i32;
-            let fsc_h = (76.0 * scale).round() as i32;
+            let fsc_h = (78.0 * scale).round() as i32;
             let margin = (24.0 * scale).round() as i32;
             let _ = self.host.position_overlay(
                 &fsc.window().window_handle(),
@@ -336,6 +338,12 @@ impl AppState {
         self.ab_loop.clear();
         ui.set_ab_label(self.ab_loop.label().into());
         self.ended = false;
+        self.had_media_activity = false;
+        ui.set_playback_ended(false);
+        ui.set_ended_title("".into());
+        if let Some(ref fsc) = self.fsc {
+            fsc.set_playback_ended(false);
+        }
 
         let media_res = if let Some(path_str) = item.mrl.strip_prefix("file:///")
             && let Ok(url) = url::Url::parse(&item.mrl)
@@ -384,6 +392,9 @@ impl AppState {
 
         self.player.set_media(&media);
         self.player.set_video_host(&self.host);
+        if self.current_scale > 0.001 {
+            self.player.set_scale(self.current_scale);
+        }
         if let Err(e) = self.player.play() {
             ui.set_status_text(format!("Play failed: {e}").into());
             return;
@@ -559,11 +570,19 @@ impl AppState {
         fsc.set_max_volume(self.settings.max_volume as f32);
         fsc.set_full_width(self.settings.window.fsc_full_width);
         fsc.set_is_playing(self.player.is_playing());
+        fsc.set_playback_ended(self.ended);
         fsc.set_volume(self.player.get_volume().max(0) as f32);
         fsc.set_is_muted(self.player.get_mute());
 
         let sr = Rc::clone(st_rc);
         fsc.on_play_pause_clicked(move || sr.borrow().player.pause());
+        let sr = Rc::clone(st_rc);
+        let uw = ui_weak.clone();
+        fsc.on_replay_clicked(move || {
+            if let Some(u) = uw.upgrade() {
+                sr.borrow_mut().action_replay(&u);
+            }
+        });
         let sr = Rc::clone(st_rc);
         let uw = ui_weak.clone();
         fsc.on_prev_clicked(move || {
@@ -572,7 +591,12 @@ impl AppState {
             }
         });
         let sr = Rc::clone(st_rc);
-        fsc.on_stop_clicked(move || sr.borrow().player.stop());
+        let uw = ui_weak.clone();
+        fsc.on_stop_clicked(move || {
+            if let Some(u) = uw.upgrade() {
+                sr.borrow_mut().action_stop(&u);
+            }
+        });
         let sr = Rc::clone(st_rc);
         let uw = ui_weak.clone();
         fsc.on_next_clicked(move || {
@@ -644,18 +668,156 @@ impl AppState {
         }
     }
 
+    pub fn sync_repeat_ui(&self, ui: &MainWindow) {
+        ui.set_loop_label(self.playlist.repeat.label().into());
+        ui.set_repeat_mode(match self.playlist.repeat {
+            RepeatMode::Off => 0,
+            RepeatMode::All => 1,
+            RepeatMode::One => 2,
+        });
+    }
+
+    pub fn update_video_info_ui(&self, ui: &MainWindow) {
+        if !self.has_vout {
+            ui.set_video_info_text("".into());
+            return;
+        }
+        let mut parts = Vec::new();
+        if let Some((vw, vh)) = self.player.get_video_size()
+            && vw > 0
+            && vh > 0
+        {
+            parts.push(format!("{vw}×{vh}"));
+        }
+        if !self.current_aspect.is_empty() {
+            parts.push(self.current_aspect.clone());
+        }
+        ui.set_video_info_text(parts.join(" • ").into());
+    }
+
+    pub fn zoom_label(scale: f32) -> String {
+        if scale.abs() < 0.001 {
+            "Fit".to_owned()
+        } else if (scale - 0.25).abs() < 0.01 {
+            "1:4".to_owned()
+        } else if (scale - 0.5).abs() < 0.01 {
+            "1:2".to_owned()
+        } else if (scale - 1.0).abs() < 0.01 {
+            "1:1".to_owned()
+        } else {
+            let s = format!("{scale:.2}");
+            format!("{}×", s.trim_end_matches('0').trim_end_matches('.'))
+        }
+    }
+
+    pub fn effective_scale(&self) -> f32 {
+        if self.current_scale > 0.01 {
+            return self.current_scale;
+        }
+        if let Some((vw, vh)) = self.player.get_video_size()
+            && vw > 0
+            && vh > 0
+        {
+            let (cw, ch) = self.host.parent_client_size();
+            let s = self.host.dpi_scale();
+            let right_px = if self.settings.window.playlist_visible && !self.host.is_fullscreen() {
+                296.0 * s
+            } else {
+                0.0
+            };
+            let chrome_h = if self.host.is_fullscreen() || self.settings.window.minimal_view {
+                0.0
+            } else {
+                (28.0 + 82.0 + 24.0) * s
+            };
+            let avail_w = (cw as f32 - right_px).max(1.0);
+            let avail_h = (ch as f32 - chrome_h).max(1.0);
+            return (avail_w / vw as f32).min(avail_h / vh as f32).clamp(0.1, 10.0);
+        }
+        1.0
+    }
+
+    pub fn set_zoom(&mut self, ui: &MainWindow, factor: f32) {
+        let f = if factor <= 0.001 {
+            0.0
+        } else {
+            factor.clamp(0.1, 10.0)
+        };
+        self.current_scale = f;
+        self.player.set_scale(f);
+        let label = Self::zoom_label(f);
+        ui.set_zoom_text(label.clone().into());
+        ui.set_zoom_active(f > 0.001);
+        ui.set_status_text(
+            if f <= 0.001 {
+                "Zoom: Auto Fit".to_owned()
+            } else {
+                format!("Zoom: {label}")
+            }
+            .into(),
+        );
+    }
+
+    pub fn cycle_zoom(&mut self, ui: &MainWindow, forward: bool) {
+        const STEPS: &[f32] = &[0.0, 0.5, 1.0, 1.25, 1.5, 2.0, 3.0];
+        let cur_idx = STEPS
+            .iter()
+            .enumerate()
+            .min_by(|(_, a), (_, b)| {
+                (*a - self.current_scale)
+                    .abs()
+                    .total_cmp(&(*b - self.current_scale).abs())
+            })
+            .map(|(i, _)| i)
+            .unwrap_or(0);
+        let next_idx = if forward {
+            (cur_idx + 1) % STEPS.len()
+        } else {
+            (cur_idx + STEPS.len() - 1) % STEPS.len()
+        };
+        self.set_zoom(ui, STEPS[next_idx]);
+    }
+
+    pub fn action_replay(&mut self, ui: &MainWindow) {
+        if let Some(idx) = self.playlist.current_index {
+            self.play_index(ui, idx, &[], 0);
+        } else if !self.playlist.items.is_empty() {
+            self.play_index(ui, 0, &[], 0);
+        }
+    }
+
+    pub fn action_stop(&mut self, ui: &MainWindow) {
+        self.ended = false;
+        ui.set_playback_ended(false);
+        ui.set_ended_title("".into());
+        if let Some(ref fsc) = self.fsc {
+            fsc.set_playback_ended(false);
+        }
+        self.player.stop();
+        if self.has_vout {
+            self.has_vout = false;
+            ui.set_has_video(false);
+            self.update_video_layout(ui);
+        }
+        ui.set_status_text("Stopped".into());
+    }
+
     pub fn action_prev(&mut self, ui: &MainWindow) {
         if let Some(idx) = self.playlist.advance_prev() {
             self.play_index(ui, idx, &[], 0);
         }
     }
 
-    pub fn action_next(&mut self, ui: &MainWindow, manual: bool) {
+    pub fn action_next(&mut self, ui: &MainWindow, manual: bool) -> bool {
         if let Some(idx) = self.playlist.advance_next(manual) {
             self.play_index(ui, idx, &[], 0);
-        } else if !manual && self.settings.play_and_exit {
-            self.persist_all();
-            let _ = slint::quit_event_loop();
+            true
+        } else {
+            if !manual && self.settings.play_and_exit {
+                self.persist_all();
+                let _ = slint::quit_event_loop();
+            }
+            false
         }
     }
 
@@ -826,9 +988,14 @@ impl AppState {
             return;
         }
         if let Some(z) = id.strip_prefix("zoom.") {
-            if let Ok(f) = z.parse::<f32>() {
-                self.current_scale = f;
-                self.player.set_scale(f);
+            if z == "in" {
+                let next = (self.effective_scale() * 1.25).min(10.0);
+                self.set_zoom(ui, next);
+            } else if z == "out" {
+                let next = (self.effective_scale() / 1.25).max(0.1);
+                self.set_zoom(ui, next);
+            } else if let Ok(f) = z.parse::<f32>() {
+                self.set_zoom(ui, f);
             }
             return;
         }
@@ -837,6 +1004,7 @@ impl AppState {
             let _ = self
                 .player
                 .set_aspect_ratio(if ar == "default" { None } else { Some(ar) });
+            self.update_video_info_ui(ui);
             return;
         }
         if let Some(cr) = id.strip_prefix("crop.") {
@@ -933,9 +1101,9 @@ impl AppState {
                 let _ = slint::quit_event_loop();
             }
             "pb.play_pause" => self.action_play_pause(ui),
-            "pb.stop" => self.player.stop(),
+            "pb.stop" => self.action_stop(ui),
             "pb.prev" => self.action_prev(ui),
-            "pb.next" => self.action_next(ui, true),
+            "pb.next" => { let _ = self.action_next(ui, true); },
             "pb.record" => self.toggle_recording(ui),
             "pb.faster" => self.adjust_speed(ui, true, false),
             "pb.slower" => self.adjust_speed(ui, false, false),
@@ -943,7 +1111,7 @@ impl AppState {
             "pb.slower_fine" => self.adjust_speed(ui, false, true),
             "pb.normal" => {
                 let _ = self.player.set_rate(1.0);
-                ui.set_speed_text("1.00x".into());
+                ui.set_speed_text("1.00×".into());
             }
             "pb.jump_fwd" => self.jump_by_ms(10_000),
             "pb.jump_back" => self.jump_by_ms(-10_000),
@@ -1013,6 +1181,9 @@ impl AppState {
             "tools.prefs" => crate::dialogs::open_dialog(self, ui_weak, st_rc, "prefs", "Preferences"),
             "view.playlist" => {
                 self.settings.window.playlist_visible = !self.settings.window.playlist_visible;
+                if !self.settings.window.playlist_visible {
+                    self.text_input_focused = false;
+                }
                 ui.set_playlist_visible(self.settings.window.playlist_visible);
                 self.update_video_layout(ui);
                 self.persist_all();
@@ -1052,7 +1223,7 @@ impl AppState {
     pub fn adjust_speed(&self, ui: &MainWindow, faster: bool, fine: bool) {
         let next = step_rate(self.player.rate(), faster, fine);
         let _ = self.player.set_rate(next);
-        ui.set_speed_text(format!("{next:.2}x").into());
+        ui.set_speed_text(format!("{next:.2}×").into());
     }
 
     pub fn jump_by_ms(&self, delta_ms: i64) {
@@ -1162,6 +1333,13 @@ impl AppState {
         let Some(kname) = vk_to_key_name(vk) else {
             return;
         };
+        let is_fn_or_esc = kname == "Esc"
+            || (kname.starts_with('F')
+                && kname.len() > 1
+                && kname[1..].chars().all(|c| c.is_ascii_digit()));
+        if self.text_input_focused && !ctrl && !alt && !is_fn_or_esc {
+            return;
+        }
         if ctrl && let Some(digit) = kname.chars().next().filter(|c| ('1'..='9').contains(c)) && kname.len() == 1 && !alt && !shift {
             let idx = (digit as u8 - b'1') as usize;
             if let Some(r) = self.userdata.recents.items.get(idx).cloned() {
@@ -1221,12 +1399,12 @@ impl AppState {
             "key-play-pause" => self.action_play_pause(ui),
             "key-play" => { let _ = self.player.play(); }
             "key-pause" => self.player.set_pause(true),
-            "key-stop" => self.player.stop(),
-            "key-next" => self.action_next(ui, true),
+            "key-stop" => self.action_stop(ui),
+            "key-next" => { let _ = self.action_next(ui, true); },
             "key-prev" => self.action_prev(ui),
             "key-faster" => self.adjust_speed(ui, true, false),
             "key-slower" => self.adjust_speed(ui, false, false),
-            "key-rate-normal" => { let _ = self.player.set_rate(1.0); ui.set_speed_text("1.00x".into()); }
+            "key-rate-normal" => { let _ = self.player.set_rate(1.0); ui.set_speed_text("1.00×".into()); }
             "key-rate-faster-fine" => self.adjust_speed(ui, true, true),
             "key-rate-slower-fine" => self.adjust_speed(ui, false, true),
             "key-jump-extrashort" => self.jump_by_ms(-3_000),
@@ -1260,7 +1438,7 @@ impl AppState {
             }
             "key-loop" => {
                 self.playlist.repeat = self.playlist.repeat.cycle();
-                ui.set_loop_label(self.playlist.repeat.label().into());
+                self.sync_repeat_ui(ui);
             }
             "key-clear-playlist" => {
                 self.playlist.clear();
@@ -1293,13 +1471,21 @@ impl AppState {
             "key-intf-popup-menu" => self.show_menu(ui, "context", 120.0, 120.0, st_rc, ui_weak),
             "key-viewpoint-fov-in" => { self.player.update_viewpoint(0.0, 0.0, 0.0, -5.0, false); }
             "key-viewpoint-fov-out" => { self.player.update_viewpoint(0.0, 0.0, 0.0, 5.0, false); }
-            "key-zoom-quarter" => { self.current_scale = 0.25; self.player.set_scale(0.25); }
-            "key-zoom-half" => { self.current_scale = 0.5; self.player.set_scale(0.5); }
-            "key-zoom-original" => { self.current_scale = 1.0; self.player.set_scale(1.0); }
-            "key-zoom-double" => { self.current_scale = 2.0; self.player.set_scale(2.0); }
-            "key-toggle-autoscale" => { self.current_scale = 0.0; self.player.set_scale(0.0); }
-            "key-incr-scalefactor" => { self.current_scale = (self.current_scale + 0.1).min(10.0); self.player.set_scale(self.current_scale); }
-            "key-decr-scalefactor" => { self.current_scale = (self.current_scale - 0.1).max(0.1); self.player.set_scale(self.current_scale); }
+            "key-zoom" => self.cycle_zoom(ui, true),
+            "key-unzoom" => self.cycle_zoom(ui, false),
+            "key-zoom-quarter" => self.set_zoom(ui, 0.25),
+            "key-zoom-half" => self.set_zoom(ui, 0.5),
+            "key-zoom-original" => self.set_zoom(ui, 1.0),
+            "key-zoom-double" => self.set_zoom(ui, 2.0),
+            "key-toggle-autoscale" => self.set_zoom(ui, 0.0),
+            "key-incr-scalefactor" => {
+                let next = (self.effective_scale() * 1.25).min(10.0);
+                self.set_zoom(ui, next);
+            }
+            "key-decr-scalefactor" => {
+                let next = (self.effective_scale() / 1.25).max(0.1);
+                self.set_zoom(ui, next);
+            }
             "key-audio-track" => {
                 let tracks = self.player.audio_tracks();
                 if let Some(pos) = tracks.iter().position(|t| t.id == self.player.audio_track()) {
@@ -1336,6 +1522,10 @@ impl AppState {
                 let next = RATIOS[(i + 1) % RATIOS.len()];
                 self.current_aspect = next.to_owned();
                 let _ = self.player.set_aspect_ratio(if next.is_empty() { None } else { Some(next) });
+                self.update_video_info_ui(ui);
+                ui.set_status_text(
+                    if next.is_empty() { "Aspect ratio: Default".to_owned() } else { format!("Aspect ratio: {next}") }.into(),
+                );
             }
             "key-crop" => {
                 const CROPS: &[&str] = &["", "16:9", "4:3", "1:1", "16:10", "2.35:1", "2.39:1", "5:4"];
@@ -1357,33 +1547,59 @@ impl AppState {
             match ev {
                 PlayerEvent::Opening => {
                     ui.set_status_text("Opening...".into());
+                    ui.set_status_kind(2);
                     self.ended = false;
+                    ui.set_playback_ended(false);
+                    if let Some(ref fsc) = self.fsc {
+                        fsc.set_playback_ended(false);
+                    }
                 }
                 PlayerEvent::Buffering(pct) => {
                     if pct < 99.9 {
                         ui.set_status_text(format!("Buffering {pct:.0}%").into());
+                        ui.set_status_kind(2);
+                    } else if self.player.is_playing() {
+                        ui.set_status_text("Playing".into());
+                        ui.set_status_kind(1);
                     }
                 }
                 PlayerEvent::Playing => {
+                    self.ended = false;
+                    self.had_media_activity = true;
+                    ui.set_playback_ended(false);
                     ui.set_is_playing(true);
-                    if let Some(ref fsc) = self.fsc { fsc.set_is_playing(true); }
+                    ui.set_status_kind(1);
+                    if let Some(ref fsc) = self.fsc {
+                        fsc.set_is_playing(true);
+                        fsc.set_playback_ended(false);
+                    }
                     ui.set_status_text("Playing".into());
                     if let Some(ref th) = self.thumbs { th.update(self.playlist.items.len() > 1, true); }
                     self.refresh_chapters(ui);
                 }
                 PlayerEvent::Paused => {
                     ui.set_is_playing(false);
+                    ui.set_status_kind(2);
                     if let Some(ref fsc) = self.fsc { fsc.set_is_playing(false); }
                     ui.set_status_text("Paused".into());
                     if let Some(ref th) = self.thumbs { th.update(self.playlist.items.len() > 1, false); }
                 }
                 PlayerEvent::Stopped => {
-                    self.save_resume_if_applicable();
+                    if !self.ended {
+                        self.save_resume_if_applicable();
+                        ui.set_playback_ended(false);
+                        ui.set_ended_title("".into());
+                        ui.set_status_text("Stopped".into());
+                        ui.set_status_kind(0);
+                        if let Some(ref fsc) = self.fsc {
+                            fsc.set_playback_ended(false);
+                        }
+                    }
                     ui.set_is_playing(false);
                     ui.set_position(0.0);
                     ui.set_has_video(false);
+                    ui.set_video_info_text("".into());
                     ui.set_time_text("00:00 / 00:00".into());
-                    ui.set_status_text("Stopped".into());
                     if let Some(ref fsc) = self.fsc {
                         fsc.set_is_playing(false);
                         fsc.set_position(0.0);
@@ -1398,12 +1614,48 @@ impl AppState {
                     self.ended = true;
                     ui.set_is_playing(false);
                     if let Some(ref fsc) = self.fsc { fsc.set_is_playing(false); }
-                    ui.set_status_text("Ended".into());
-                    self.action_next(ui, false);
+                    if !self.action_next(ui, false) {
+                        if !self.had_media_activity && self.length_ms <= 0 {
+                            self.error_count += 1;
+                            self.has_vout = false;
+                            ui.set_has_video(false);
+                            ui.set_video_info_text("".into());
+                            ui.set_playback_ended(false);
+                            ui.set_status_text("Playback error (corrupt or unsupported media)".into());
+                            ui.set_status_kind(3);
+                            self.update_video_layout(ui);
+                            continue;
+                        }
+                        if !self.active_mrl.is_empty() {
+                            self.userdata.recents.set_resume_ms(&self.active_mrl, 0);
+                        }
+                        let title = self
+                            .playlist
+                            .current()
+                            .map(|i| i.display_title())
+                            .unwrap_or(self.current_title.as_str())
+                            .to_owned();
+                        self.has_vout = false;
+                        ui.set_has_video(false);
+                        ui.set_video_info_text("".into());
+                        ui.set_playback_ended(true);
+                        ui.set_ended_title(title.into());
+                        ui.set_status_text("Finished — click Replay to watch again".into());
+                        ui.set_status_kind(0);
+                        if let Some(ref fsc) = self.fsc {
+                            fsc.set_playback_ended(true);
+                        }
+                        if self.host.is_fullscreen() {
+                            self.fsc_hide_timer.stop();
+                            self.fsc_visible = true;
+                        }
+                        self.update_video_layout(ui);
+                    }
                 }
                 PlayerEvent::EncounteredError => {
                     self.error_count += 1;
                     ui.set_is_playing(false);
+                    ui.set_status_kind(3);
                     if let Some(ref fsc) = self.fsc { fsc.set_is_playing(false); }
                     ui.set_status_text("Playback error (corrupt or unsupported media)".into());
                 }
@@ -1438,7 +1690,11 @@ impl AppState {
                 }
                 PlayerEvent::VoutChanged(count) => {
                     self.has_vout = count > 0;
+                    if self.has_vout {
+                        self.had_media_activity = true;
+                    }
                     ui.set_has_video(self.has_vout);
+                    self.update_video_info_ui(ui);
                     if self.has_vout
                         && self.settings.auto_resize_video
                         && !self.host.is_fullscreen()
@@ -1449,9 +1705,11 @@ impl AppState {
                     {
                         self.auto_resized_for_mrl = self.active_mrl.clone();
                         let scale = self.host.dpi_scale();
-                        let chrome_h = ((28.0 + 72.0 + 22.0) * scale).round() as i32;
-                        let chrome_w = if self.settings.window.playlist_visible { (290.0 * scale).round() as i32 } else { 0 };
-                        self.host.set_client_size((vw as i32).min(1440) + chrome_w, (vh as i32).min(900) + chrome_h);
+                        let chrome_h = ((28.0 + 82.0 + 24.0) * scale).round() as i32;
+                        let chrome_w = if self.settings.window.playlist_visible { (296.0 * scale).round() as i32 } else { 0 };
+                        let target_w = (vw as i32).clamp(760, 1440) + chrome_w;
+                        let target_h = (vh as i32).clamp(460, 900) + chrome_h;
+                        self.host.set_client_size(target_w, target_h);
                     }
                     self.update_video_layout(ui);
                 }
@@ -1509,9 +1767,9 @@ impl AppState {
                     8 => if !self.settings.disable_volume_keys { self.player.toggle_mute(); },
                     9 => if !self.settings.disable_volume_keys { self.step_vol(-1); },
                     10 => if !self.settings.disable_volume_keys { self.step_vol(1); },
-                    11 => self.action_next(ui, true),
+                    11 => { let _ = self.action_next(ui, true); },
                     12 => self.action_prev(ui),
-                    13 => self.player.stop(),
+                    13 => self.action_stop(ui),
                     14 => self.action_play_pause(ui),
                     27 => crate::dialogs::open_dialog(self, ui_weak, st_rc, "help", "Help"),
                     30 => self.pick_and_open_file(ui, false),
@@ -1525,7 +1783,7 @@ impl AppState {
                 HostEvent::ThumbButton(id) => match id {
                     libvlc_safe::THUMB_BTN_PREV => self.action_prev(ui),
                     libvlc_safe::THUMB_BTN_PLAY_PAUSE => self.action_play_pause(ui),
-                    libvlc_safe::THUMB_BTN_NEXT => self.action_next(ui, true),
+                    libvlc_safe::THUMB_BTN_NEXT => { let _ = self.action_next(ui, true); },
                     _ => {}
                 },
                 HostEvent::TrayLeftClick | HostEvent::TrayDoubleClick => {

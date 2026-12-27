@@ -233,7 +233,15 @@ impl TrayIcon {
         nid.uID = id;
         nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
         nid.uCallbackMessage = WM_RUSTPLAY_TRAY;
-        nid.hIcon = unsafe { LoadIconW(std::ptr::null_mut(), IDI_APPLICATION) };
+        nid.hIcon = unsafe {
+            let hmod = windows_sys::Win32::System::LibraryLoader::GetModuleHandleW(std::ptr::null());
+            let app_icon = LoadIconW(hmod, std::ptr::without_provenance::<u16>(1));
+            if !app_icon.is_null() {
+                app_icon
+            } else {
+                LoadIconW(std::ptr::null_mut(), IDI_APPLICATION)
+            }
+        };
         write_wide_buf(&mut nid.szTip, tooltip);
         let ok = unsafe { Shell_NotifyIconW(NIM_ADD, &nid) };
         if ok == 0 {

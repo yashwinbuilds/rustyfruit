@@ -199,6 +199,8 @@ pub fn default_hotkeys() -> Vec<HotkeyEntry> {
 pub fn vk_to_key_name(vk: u16) -> Option<String> {
     Some(match vk {
         0x20 => "Space".to_owned(),
+        0x08 => "Backspace".to_owned(),
+        0x2E => "Delete".to_owned(),
         0x1B => "Esc".to_owned(),
         0x0D => "Enter".to_owned(),
         0x21 => "Page Up".to_owned(),
@@ -208,8 +210,12 @@ pub fn vk_to_key_name(vk: u16) -> Option<String> {
         0x27 => "Right".to_owned(),
         0x28 => "Down".to_owned(),
         0x5D => "Menu".to_owned(),
+        0xBA => ";".to_owned(),
         0xBB => "=".to_owned(),
+        0xBC => ",".to_owned(),
         0xBD => "-".to_owned(),
+        0xBE => ".".to_owned(),
+        0xBF => "/".to_owned(),
         0xDB => "[".to_owned(),
         0xDD => "]".to_owned(),
         0x6B => "+".to_owned(),
