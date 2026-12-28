@@ -32,6 +32,24 @@ if ((Test-Path (Join-Path $DstPlugins 'gui')) -and -not (Get-ChildItem (Join-Pat
     Remove-Item (Join-Path $DstPlugins 'gui')
 }
 
+# Pre-generate plugins.dat so fresh installs skip the ~6-8s cold plugin scan on first launch
+$CacheGen = Join-Path $VlcWin64 'vlc-cache-gen.exe'
+if (Test-Path $CacheGen) {
+    $StageCacheGen = Join-Path $Stage 'vlc-cache-gen.exe'
+    Copy-Item -Path $CacheGen -Destination $StageCacheGen -Force
+    $OldPath = $env:PATH
+    try {
+        $env:PATH = "$Stage;$OldPath"
+        & $StageCacheGen $DstPlugins
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warning "vlc-cache-gen exited with code $LASTEXITCODE (continuing without pre-built plugins.dat)"
+        }
+    } finally {
+        $env:PATH = $OldPath
+        Remove-Item -Force -ErrorAction SilentlyContinue $StageCacheGen
+    }
+}
+
 # Built-in Lua demux/playlist parsers + HRTF spatial audio profiles
 foreach ($sub in @('lua', 'hrtfs')) {
     $src = Join-Path $VlcWin64 $sub

@@ -106,6 +106,9 @@ pub struct AppState {
     pub error_count: u64,
     pub ended: bool,
     pub had_media_activity: bool,
+    pub last_displayed_sec: i64,
+    pub last_ui_pos: f32,
+    pub last_buf_pct: i32,
     pub text_input_focused: bool,
     pub equalizer: Option<Equalizer>,
 }
@@ -373,6 +376,9 @@ impl AppState {
         ui.set_ab_label(self.ab_loop.label().into());
         self.ended = false;
         self.had_media_activity = false;
+        self.last_displayed_sec = -1;
+        self.last_ui_pos = -1.0;
+        self.last_buf_pct = -1;
         ui.set_playback_ended(false);
         ui.set_playback_error(false);
         ui.set_error_detail("".into());
@@ -596,6 +602,11 @@ impl AppState {
         } else {
             self.fsc_hide_timer.stop();
             self.fsc_pos_timer.stop();
+            let txt = format_time_label(self.time_ms, self.length_ms, self.show_remaining);
+            ui.set_time_text(txt.into());
+            ui.set_position(self.position);
+            self.last_displayed_sec = self.time_ms / 1000;
+            self.last_ui_pos = self.position;
         }
         self.update_video_layout(ui);
     }
@@ -868,6 +879,9 @@ impl AppState {
     pub fn action_stop(&mut self, ui: &MainWindow) {
         self.ended = false;
         self.had_media_activity = false;
+        self.last_displayed_sec = -1;
+        self.last_ui_pos = -1.0;
+        self.last_buf_pct = -1;
         ui.set_playback_ended(false);
         ui.set_playback_error(false);
         ui.set_error_detail("".into());
@@ -1862,11 +1876,18 @@ impl AppState {
                 }
                 PlayerEvent::Buffering(pct) => {
                     if pct < 99.9 {
-                        ui.set_status_text(format!("Buffering {pct:.0}%").into());
-                        ui.set_status_kind(2);
-                    } else if self.player.is_playing() {
-                        ui.set_status_text("Playing".into());
-                        ui.set_status_kind(1);
+                        let pct_i = pct.round() as i32;
+                        if pct_i != self.last_buf_pct && !self.host.is_minimized() {
+                            self.last_buf_pct = pct_i;
+                            ui.set_status_text(format!("Buffering {pct_i}%").into());
+                            ui.set_status_kind(2);
+                        }
+                    } else if self.last_buf_pct != -1 {
+                        self.last_buf_pct = -1;
+                        if self.player.is_playing() {
+                            ui.set_status_text("Playing".into());
+                            ui.set_status_kind(1);
+                        }
                     }
                 }
                 PlayerEvent::Playing => {
@@ -1987,14 +2008,31 @@ impl AppState {
                     if let Some(jump_a) = self.ab_loop.should_jump_to_a(ms) {
                         self.player.set_time_ms(jump_a);
                     }
-                    let txt = format_time_label(ms, self.length_ms, self.show_remaining);
-                    ui.set_time_text(txt.clone().into());
-                    if let Some(ref fsc) = self.fsc { fsc.set_time_text(txt.into()); }
+                    let sec = ms / 1000;
+                    let fs = self.host.is_fullscreen();
+                    let hidden = self.host.is_minimized() || (fs && !self.fsc_visible);
+                    if !hidden && sec != self.last_displayed_sec {
+                        self.last_displayed_sec = sec;
+                        let txt = format_time_label(ms, self.length_ms, self.show_remaining);
+                        if fs {
+                            if let Some(ref fsc) = self.fsc { fsc.set_time_text(txt.into()); }
+                        } else {
+                            ui.set_time_text(txt.into());
+                        }
+                    }
                 }
                 PlayerEvent::PositionChanged(pos) => {
                     self.position = pos;
-                    ui.set_position(pos);
-                    if let Some(ref fsc) = self.fsc { fsc.set_position(pos); }
+                    let fs = self.host.is_fullscreen();
+                    let hidden = self.host.is_minimized() || (fs && !self.fsc_visible);
+                    if !hidden && (pos - self.last_ui_pos).abs() >= 0.0008 {
+                        self.last_ui_pos = pos;
+                        if fs {
+                            if let Some(ref fsc) = self.fsc { fsc.set_position(pos); }
+                        } else {
+                            ui.set_position(pos);
+                        }
+                    }
                 }
                 PlayerEvent::LengthChanged(len) => {
                     self.length_ms = len;
@@ -2081,6 +2119,13 @@ impl AppState {
                     if self.host.is_fullscreen() {
                         if !self.fsc_visible {
                             self.fsc_visible = true;
+                            let txt = format_time_label(self.time_ms, self.length_ms, self.show_remaining);
+                            if let Some(ref fsc) = self.fsc {
+                                fsc.set_time_text(txt.into());
+                                fsc.set_position(self.position);
+                            }
+                            self.last_displayed_sec = self.time_ms / 1000;
+                            self.last_ui_pos = self.position;
                             self.update_video_layout(ui);
                         }
                         self.schedule_fsc_autohide(ui_weak, st_rc);

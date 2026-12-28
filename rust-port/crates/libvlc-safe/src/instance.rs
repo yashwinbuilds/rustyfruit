@@ -98,6 +98,7 @@ struct LogCallbackCtx {
     sink: LogSinkFn,
     tx: Sender<LogEntry>,
     wake: Arc<dyn Fn() + Send + Sync>,
+    verbose_wake: Arc<std::sync::atomic::AtomicBool>,
 }
 
 extern "C" fn log_sink(
@@ -111,6 +112,21 @@ extern "C" fn log_sink(
     }
     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let cb_ctx = unsafe { &*(data as *const LogCallbackCtx) };
+        let lvl = match level {
+            0 => LogLevel::Debug,
+            2 => LogLevel::Notice,
+            3 => LogLevel::Warning,
+            4 => LogLevel::Error,
+            _ => LogLevel::Debug,
+        };
+        let verbose = cb_ctx
+            .verbose_wake
+            .load(std::sync::atomic::Ordering::Relaxed);
+        // Drop high-volume Debug/Notice logs unless the Messages dialog is open,
+        // avoiding string allocations and UI-thread wakeups during playback.
+        if !verbose && matches!(lvl, LogLevel::Debug | LogLevel::Notice) {
+            return;
+        }
         let message = unsafe { CStr::from_ptr(msg) }.to_string_lossy().into_owned();
         let mut module = String::new();
         let mut file = String::new();
@@ -135,13 +151,6 @@ extern "C" fn log_sink(
                 line = l;
             }
         }
-        let lvl = match level {
-            0 => LogLevel::Debug,
-            2 => LogLevel::Notice,
-            3 => LogLevel::Warning,
-            4 => LogLevel::Error,
-            _ => LogLevel::Debug,
-        };
         if cb_ctx
             .tx
             .try_send(LogEntry {
@@ -152,6 +161,7 @@ extern "C" fn log_sink(
                 message,
             })
             .is_ok()
+            && verbose
         {
             (cb_ctx.wake)();
         }
@@ -362,6 +372,7 @@ pub struct VlcInstance {
     raw: NonNull<libvlc_sys_local::libvlc_instance_t>,
     log_ctx: Mutex<Option<*mut LogCallbackCtx>>,
     dialog_ctx: Mutex<Option<*mut DialogCallbackCtx>>,
+    log_verbose_wake: Arc<std::sync::atomic::AtomicBool>,
 }
 
 // SAFETY: libvlc_instance_t is documented thread-safe and refcounted by libVLC.
@@ -386,6 +397,7 @@ impl VlcInstance {
                 raw,
                 log_ctx: Mutex::new(None),
                 dialog_ctx: Mutex::new(None),
+                log_verbose_wake: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             })
             .ok_or_else(|| VlcError::InstanceCreate(last_errmsg()))
     }
@@ -435,6 +447,11 @@ impl VlcInstance {
         Ok(())
     }
 
+    pub fn set_log_verbose_wake(&self, enabled: bool) {
+        self.log_verbose_wake
+            .store(enabled, std::sync::atomic::Ordering::Relaxed);
+    }
+
     pub fn set_log_callback(
         &self,
         capacity: usize,
@@ -445,6 +462,7 @@ impl VlcInstance {
             sink: log_sink,
             tx,
             wake: Arc::new(wake),
+            verbose_wake: Arc::clone(&self.log_verbose_wake),
         }));
         if let Ok(mut guard) = self.log_ctx.lock() {
             if let Some(old) = guard.take() {

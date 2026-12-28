@@ -593,6 +593,9 @@ fn main() -> Result<()> {
                     error_count: 0,
                     ended: false,
                     had_media_activity: false,
+                    last_displayed_sec: -1,
+                    last_ui_pos: -1.0,
+                    last_buf_pct: -1,
                     text_input_focused: false,
                     equalizer: None,
                 }));

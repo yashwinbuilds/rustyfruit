@@ -160,7 +160,11 @@ pub fn ensure_dialog(
     libvlc_safe::VideoHost::set_window_titlebar_dark(&dlg.window().window_handle(), dark);
 
     let dw = dlg.as_weak();
+    let sr = Rc::clone(st_rc);
     dlg.on_close_requested(move || {
+        if let Ok(st) = sr.try_borrow() {
+            st.instance.set_log_verbose_wake(false);
+        }
         if let Some(d) = dw.upgrade() {
             let _ = d.hide();
         }
@@ -883,6 +887,7 @@ pub fn ensure_dialog(
         s.settings.http_proxy = d.get_pref_proxy().to_string();
         s.settings.rtsp_tcp = d.get_pref_rtsp_tcp();
         s.settings.avcodec_hw = d.get_pref_hw().to_string();
+        s.settings.low_end_mode = d.get_pref_low_end();
         s.settings.file_caching_ms = d.get_pref_file_cache().max(0) as u32;
         s.settings.network_caching_ms = d.get_pref_net_cache().max(0) as u32;
         s.settings.disable_volume_keys = d.get_pref_disable_vol_keys();
@@ -951,6 +956,7 @@ pub fn open_dialog(
     d.set_dialog_title(format!("{title} — RustPlay").into());
     d.set_status_banner("".into());
     libvlc_safe::VideoHost::set_window_titlebar_dark(&d.window().window_handle(), dark);
+    st.instance.set_log_verbose_wake(kind == "messages");
     match kind {
         "open" => {
             let drives = AppState::optical_drives();
@@ -1205,6 +1211,7 @@ fn populate_prefs(st: &AppState, d: &DialogWindow) {
     d.set_pref_proxy(st.settings.http_proxy.clone().into());
     d.set_pref_rtsp_tcp(st.settings.rtsp_tcp);
     d.set_pref_hw(st.settings.avcodec_hw.clone().into());
+    d.set_pref_low_end(st.settings.low_end_mode);
     d.set_pref_file_cache(st.settings.file_caching_ms as i32);
     d.set_pref_net_cache(st.settings.network_caching_ms as i32);
     d.set_pref_disable_vol_keys(st.settings.disable_volume_keys);

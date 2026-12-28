@@ -1,0 +1,4 @@
+# Exclude auto-generated visualization HTML and benchmark SVGs from GitHub language stats
+graphify-out/** linguist-generated=true
+rust-port/graphify-out/** linguist-generated=true
+docs/assets/*.svg linguist-generated=true

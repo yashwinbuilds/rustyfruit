@@ -24,21 +24,21 @@
     "semantic_hash": ""
   },
   "crates/app/src/app_state.rs": {
-    "mtime": 1798366859.8354294,
-    "seen": 1798375483.9851577,
-    "ast_hash": "e53c71bfff31816821e051cd0004044d",
+    "mtime": 1798459325.3582778,
+    "seen": 1798460526.2123575,
+    "ast_hash": "6596eb97d02000c8b8a2de085d803634",
     "semantic_hash": ""
   },
   "crates/app/src/dialogs.rs": {
-    "mtime": 1798366859.4392848,
-    "seen": 1798375483.9851615,
-    "ast_hash": "19d56aa17eb5ba63386c0964f2bac37e",
+    "mtime": 1798459234.0450807,
+    "seen": 1798460526.212361,
+    "ast_hash": "b6a5514c681ec670552a21563fa5ea84",
     "semantic_hash": ""
   },
   "crates/app/src/main.rs": {
-    "mtime": 1798367009.3200178,
-    "seen": 1798375483.9851644,
-    "ast_hash": "54d07a6531a08b4d78c35da9a14d15b8",
+    "mtime": 1798459233.1637108,
+    "seen": 1798460526.2123637,
+    "ast_hash": "f17f7acd95f1725e13e29037e47f5c1b",
     "semantic_hash": ""
   },
   "crates/app/src/menus.rs": {
@@ -102,9 +102,9 @@
     "semantic_hash": ""
   },
   "crates/core/src/settings.rs": {
-    "mtime": 1798364482.290524,
-    "seen": 1798366492.814251,
-    "ast_hash": "572afa5f3201e096deb140eb1289647c",
+    "mtime": 1798459233.5310278,
+    "seen": 1798460526.2123923,
+    "ast_hash": "9241484ca3cdb5bd0f51ba70d3bfb742",
     "semantic_hash": ""
   },
   "crates/core/src/sout.rs": {
@@ -138,9 +138,9 @@
     "semantic_hash": ""
   },
   "crates/libvlc-safe/src/instance.rs": {
-    "mtime": 1798355394.4671392,
-    "seen": 1798366492.814264,
-    "ast_hash": "a903bcca06ff3351f1670b934132ca6d",
+    "mtime": 1798459232.0306125,
+    "seen": 1798460526.212408,
+    "ast_hash": "13abd173d89850696aa91da1016ef1ca",
     "semantic_hash": ""
   },
   "crates/libvlc-safe/src/lib.rs": {
@@ -246,9 +246,9 @@
     "semantic_hash": ""
   },
   "installer/package.ps1": {
-    "mtime": 1798356973.6897063,
-    "seen": 1798366492.814304,
-    "ast_hash": "0344635014a9787f12bafed45edd1c19",
+    "mtime": 1798459231.658717,
+    "seen": 1798460526.2124531,
+    "ast_hash": "9414b6cbf9334068ed39a23cfd3677bb",
     "semantic_hash": ""
   },
   "CREDITS.md": {

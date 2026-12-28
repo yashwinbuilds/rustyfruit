@@ -344,6 +344,8 @@ pub struct AppSettings {
     pub avcodec_hw: String,
     pub avcodec_fast: bool,
     pub avcodec_skip_loop_filter: i32,
+    #[serde(default)]
+    pub low_end_mode: bool,
     pub file_caching_ms: u32,
     pub network_caching_ms: u32,
     pub disc_caching_ms: u32,
@@ -450,6 +452,7 @@ impl Default for AppSettings {
             avcodec_hw: "any".to_owned(),
             avcodec_fast: false,
             avcodec_skip_loop_filter: 0,
+            low_end_mode: false,
             file_caching_ms: 1000,
             network_caching_ms: 1000,
             disc_caching_ms: 300,
@@ -569,10 +572,19 @@ pub fn build_libvlc_args(s: &AppSettings) -> Vec<String> {
         args.push("--rtsp-tcp".to_owned());
     }
     args.push(format!("--avcodec-hw={}", s.avcodec_hw));
-    if s.avcodec_fast {
+    if s.avcodec_fast || s.low_end_mode {
         args.push("--avcodec-fast".to_owned());
     }
-    args.push(format!("--avcodec-skiploopfilter={}", s.avcodec_skip_loop_filter));
+    let skip_loop = if s.low_end_mode && s.avcodec_skip_loop_filter == 0 {
+        1
+    } else {
+        s.avcodec_skip_loop_filter
+    };
+    args.push(format!("--avcodec-skiploopfilter={skip_loop}"));
+    if s.low_end_mode {
+        args.push("--drop-late-frames".to_owned());
+        args.push("--skip-frames".to_owned());
+    }
     args.push(format!("--file-caching={}", s.file_caching_ms));
     args.push(format!("--network-caching={}", s.network_caching_ms));
     args.push(format!("--disc-caching={}", s.disc_caching_ms));

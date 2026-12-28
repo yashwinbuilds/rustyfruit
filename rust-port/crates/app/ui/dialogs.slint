@@ -223,6 +223,7 @@ export component DialogWindow inherits Window {
     in-out property <string> pref-proxy: "";
     in-out property <bool> pref-rtsp-tcp: false;
     in-out property <string> pref-hw: "any";
+    in-out property <bool> pref-low-end: false;
     in-out property <int> pref-file-cache: 1000;
     in-out property <int> pref-net-cache: 1000;
     in-out property <bool> pref-disable-vol-keys: false;
@@ -1067,6 +1068,7 @@ export component DialogWindow inherits Window {
                                 HorizontalLayout { spacing: Theme.space-2; Text { text: "HTTP Proxy"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 30px; horizontal-stretch: 1; text <=> root.pref-proxy; } }
                                 RpCheckBox { text: "Use RTP over RTSP (TCP)"; checked <=> root.pref-rtsp-tcp; }
                                 HorizontalLayout { spacing: Theme.space-2; Text { text: "HW decoding"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } LineEdit { height: 30px; horizontal-stretch: 1; text <=> root.pref-hw; placeholder-text: "any / d3d11va / dxva2 / none"; } }
+                                RpCheckBox { text: "Low-end smooth mode (fast decode, skip late frames)"; checked <=> root.pref-low-end; }
                                 HorizontalLayout { spacing: Theme.space-2; Text { text: "File cache (ms)"; width: Theme.form-label-w; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } SpinBox { min-width: 120px; height: 30px; value <=> root.pref-file-cache; minimum: 0; maximum: 60000; } Text { text: "Net (ms)"; color: Theme.text-secondary; font-size: Theme.font-md; vertical-alignment: center; } SpinBox { min-width: 120px; height: 30px; value <=> root.pref-net-cache; minimum: 0; maximum: 60000; } Rectangle { horizontal-stretch: 1; } }
                             }
                         }
